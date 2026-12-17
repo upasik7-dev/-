@@ -1,7 +1,8 @@
 let Y=new Date().getFullYear(),dirty=false,sel=null,move=false;tab='today';
 const od=draw,oe=edit,os=done,odel=del,oset=settings,orows=rows;
 const yearOf=x=>+(x.date||'').slice(0,4)||x.y||+(x.sown||'').slice(0,4)||new Date().getFullYear();
-const inYear=x=>!['plants','tasks'].includes(tab)||yearOf(x)==Y;
+let bought=false;
+const inYear=x=>tab=='buy'?!!x.done==bought:!['plants','tasks'].includes(tab)||yearOf(x)==Y;
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 history.replaceState({t:'today'},'');
 onpopstate=e=>{dirty=false;tab=e.state?.t||'today';draw()};
@@ -47,8 +48,8 @@ const KIND={bed:['🥕 Грядка',34,10,'#b98a62'],house:['🏡 Теплиц�
 const ACT=['Полито','Опрыскано','Опылено','Подкормлено','Урожай собран'];
 const plan=()=>{D.map=D.map||{};return D.map[Y]||(D.map[Y]=[])};
 let steps=[];
-const snapMap=()=>steps.push([Y,JSON.stringify(plan())]);
-function undo(){const s=steps.pop();if(!s)return alert('Отменять нечего');Y=s[0];D.map[Y]=JSON.parse(s[1]);sel=null;save();draw()}
+const snapMap=()=>steps.push([Y,JSON.stringify(plan()),JSON.stringify(lines())]);
+function undo(){const s=steps.pop();if(!s)return alert('Отменять нечего');Y=s[0];D.map[Y]=JSON.parse(s[1]);D.lines[Y]=JSON.parse(s[2]||'[]');sel=null;save();draw()}
 function dup(){const o=obj();snapMap();sel=newId();plan().push({...o,id:sel,log:[],note:'',x:Math.max(0,Math.min(100-o.w,o.x+4)),y:Math.max(0,Math.min(100-o.h,o.y+4))});save();draw()}
 function map(){
  const a=plan(),o=a.find(x=>x.id==sel);
@@ -62,7 +63,7 @@ function map(){
   el.onclick=()=>{if(!move){sel=x.id;draw()}};
   el.onpointerdown=e=>{if(!move)return;sel=x.id;el.setPointerCapture(e.pointerId);const r=$('plan').getBoundingClientRect(),sx=e.clientX,sy=e.clientY,bx=x.x,by=x.y,before=JSON.stringify(a),sn=v=>Math.round(v/2)*2;
    el.onpointermove=m=>{x.x=Math.max(0,Math.min(100-x.w,sn(bx+(m.clientX-sx)/r.width*100)));x.y=Math.max(0,Math.min(100-x.h,sn(by+(m.clientY-sy)/r.height*100)));el.style.left=x.x+'%';el.style.top=x.y+'%'};
-   el.onpointerup=el.onpointercancel=()=>{el.onpointermove=null;if(x.x!=bx||x.y!=by)steps.push([Y,before]);save();draw()}}}
+   el.onpointerup=el.onpointercancel=()=>{el.onpointermove=null;if(x.x!=bx||x.y!=by)steps.push([Y,before,JSON.stringify(lines())]);save();draw()}}}
 }
 function panel(o){const log=o.log||[];return `<div class="item"><b>${KIND[o.k][0]}</b><label>Что здесь растёт</label><input value="${esc(o.name)}" onchange="setObj('name',this.value)">
  ${move?`<div class="row"><button onclick="size(1.2)">Больше</button><button onclick="size(.8)">Меньше</button></div><button onclick="dup()">⧉ Сделать копию</button><button onclick="turn()">🔄 Повернуть</button><button onclick="delObj()">🗑️ Убрать</button>`:
@@ -108,7 +109,8 @@ function clean(n){
    for(const d of arr(x.diary||[])){img(d.p);if(typeof d.d!='string')bad()}}}
  for(const a of Object.values(obj(n.map||{})))for(const o of arr(a)){id(o.id);str(o);if(!Object.hasOwn(KIND,o.k))bad();[o.x,o.y,o.w,o.h].forEach(num);
   for(const l of arr(o.log||[]))if(typeof l.d!='string'||typeof l.a!='string')bad()}
- if(n.geo)arr(n.geo).forEach(num);
+ if(n.geo)arr(n.geo).forEach(num);delete n.wx;
+ for(const a of Object.values(obj(n.lines||{})))for(const l of arr(a)){id(l.id);if(!Object.hasOwn(PEN,l.k))bad();arr(l.pts).forEach(p=>arr(p).forEach(num))}
  return n}
 async function restore(el){try{const n=clean(JSON.parse(await el.files[0].text()));
  if(!confirm('Заменить все записи записями из копии?'))return;
@@ -147,5 +149,85 @@ const du=draw;draw=()=>{du();$('m').dataset.tab=tab;
  const art={buy:'empty',notes:'note',tasks:'note'}[tab]||'can';
  for(const p of $('m').querySelectorAll('p'))if(/пока пусто|дел нет/.test(p.textContent)){p.className='empty';p.insertAdjacentHTML('afterbegin',`<img src="${art}.webp" alt="">`)}
  if(tab=='map')for(const el of $('plan').children){const o=plan().find(x=>x.id==el.dataset.id);
-  el.style.background=`url(${o.k}.webp) center/100% 100% no-repeat`;el.style.border=o.id==sel?'3px dashed #c0392b':'0';
-  el.innerHTML=`<span class="tag">${esc(o.name||KIND[o.k][0].slice(3))}</span>`}};
+  el.style.background=IMG.includes(o.k)?`url(${o.k}.webp) center/100% 100% no-repeat`:KIND[o.k][3];el.style.border=o.id==sel?'3px dashed #c0392b':'0';
+  el.innerHTML=`<span class="tag">${esc(o.name||KIND[o.k][0].replace(/^\S+ /,''))}</span>`}};
+
+Object.assign(KIND,{lawn:['🌿 Зелёная зона',40,18,'#a9d58a'],play:['⚽ Игровая',30,16,'#f2d58b'],park:['🚗 Парковка',26,18,'#b9b9b4'],water:['💧 Вода',14,9,'#9fd0e8'],compost:['♻️ Компост',14,9,'#a5835f'],shed:['🛖 Сарай',20,14,'#c9a27a']});
+const PEN={path:['Тропинка','#c9a56b',10,''],road:['Дорожка','#9b968c',22,''],fence:['Забор','#7a4a24',6,'8 5']};
+let pen='';
+const lines=()=>{D.lines=D.lines||{};return D.lines[Y]||(D.lines[Y]=[])};
+const cm=copyMap;copyMap=()=>{lines().push(...((D.lines||{})[Y-1]||[]));cm()};
+const d3=draw;draw=()=>{d3();
+ if(tab=='buy')$('r').insertAdjacentHTML('beforebegin',`<div class="row"><button class="${bought?'':'main'}" onclick="bought=false;draw()">Купить</button><button class="${bought?'main':''}" onclick="bought=true;draw()">Куплено</button></div>`);
+ if(tab=='today'){const c=frost();if(c.length)$('m').insertAdjacentHTML('afterbegin',`<p class="warn">❄️ Возможны заморозки: ${c.map(ru).join(', ')}</p>`);$('m').insertAdjacentHTML('beforeend',`<button onclick="go('cal')">🗓️ Календарь</button>`)}
+ if(tab=='set')$('m').insertAdjacentHTML('afterbegin',`<button onclick="go('cal')">🗓️ Календарь</button><button onclick="go('harvest')">🧺 Урожай</button><button onclick="go('weather')">🌤️ Погода</button>`);
+ if(tab=='map')tools()};
+function tools(){const P=$('plan');
+ for(const el of P.children){const o=plan().find(x=>x.id==el.dataset.id);el.style.zIndex=['lawn','play','park'].includes(o.k)?0:2;
+  if(move&&o.id==sel){el.insertAdjacentHTML('beforeend','<i class="grip">↘</i>');const g=el.lastChild;g.onclick=ev=>ev.stopPropagation();
+   g.onpointerdown=ev=>{ev.stopPropagation();snapMap();g.setPointerCapture(ev.pointerId);const r=P.getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,w=o.w,h=o.h;
+    g.onpointermove=m=>{m.stopPropagation();o.w=Math.max(8,Math.min(100-o.x,w+(m.clientX-sx)/r.width*100));o.h=Math.max(5,Math.min(100-o.y,h+(m.clientY-sy)/r.height*100));el.style.width=o.w+'%';el.style.height=o.h+'%'};
+    g.onpointerup=ev2=>{ev2.stopPropagation();save();draw()}}}}
+ const W=P.clientWidth,H=P.clientHeight,px=l=>l.pts.map(p=>[p[0]*W/100,p[1]*H/100]).join(' ');
+ const poly=l=>`<polyline points="${px(l)}" fill="none" stroke="${l.k=='fence'?PEN.fence[1]:'url(#t_'+l.k+')'}" stroke-width="${PEN[l.k][2]}" stroke-dasharray="${PEN[l.k][3]}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ const defs=['path','road','gravel'].map(k=>`<pattern id="t_${k}" patternUnits="userSpaceOnUse" width="48" height="48"><image href="t_${k}.webp" width="48" height="48" preserveAspectRatio="none"/></pattern>`).join('');
+ P.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none"><defs>${defs}</defs>${lines().map(poly).join('')}</svg>`);
+ if(!move){pen='';return}
+ P.insertAdjacentHTML('beforebegin',`<div class="chips">${[...Object.entries(PEN).map(([k,v])=>[k,'✏️ '+v[0]]),['erase','🧽 Стереть линию']].map(([k,n])=>`<button class="${pen==k?'main':''}" onclick="pen=pen=='${k}'?'':'${k}';draw()">${n}</button>`).join('')}</div>${pen?'<p class="hint">'+(pen=='erase'?'Коснитесь линии, чтобы стереть.':'Ведите пальцем по плану.')+'</p>':''}`);
+ if(!pen)return;
+ P.insertAdjacentHTML('beforeend','<div style="position:absolute;inset:0;z-index:5;touch-action:none"></div>');
+ const t=P.lastChild,svg=t.previousSibling,at=ev=>{const r=t.getBoundingClientRect();return [(ev.clientX-r.left)/r.width*100,(ev.clientY-r.top)/r.height*100].map(v=>Math.round(Math.max(0,Math.min(100,v))*10)/10)};
+ let cur2=null;
+ t.onpointerdown=ev=>{const p=at(ev);
+  if(pen=='erase'){const i=lines().findIndex(l=>l.pts.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<4));if(i>=0){snapMap();lines().splice(i,1);save();draw()}return}
+  t.setPointerCapture(ev.pointerId);cur2={id:newId(),k:pen,pts:[p]};svg.insertAdjacentHTML('beforeend',poly(cur2))};
+ t.onpointermove=ev=>{if(!cur2)return;const p=at(ev),q=cur2.pts.at(-1);if(Math.hypot(p[0]-q[0],p[1]-q[1])>1.5){cur2.pts.push(p);svg.lastChild.setAttribute('points',px(cur2))}};
+ t.onpointerup=()=>{if(cur2&&cur2.pts.length>1){snapMap();lines().push(cur2);save()}cur2=null;draw()}}
+// урожай и повторы
+S.harvest={icon:'🧺',name:'Урожай',add:'сбор урожая',f:[['title','Что собрали'],['qty','Сколько (кг, штук, банок)'],['date','Когда','date'],['text','Впечатления','area']]};
+const EVERY={'каждый день':1,'каждые 3 дня':3,'каждую неделю':7,'каждые 2 недели':14,'каждый месяц':30};
+S.tasks.f.push(['every','Повторять',['',...Object.keys(EVERY)]]);
+function repeat(x){if(x&&x.done&&EVERY[x.every]&&!x.next){const d=new Date();d.setDate(d.getDate()+EVERY[x.every]);x.next=1;list('tasks').push({...x,id:newId(),done:0,next:0,date:d.toLocaleDateString('sv')});save()}}
+const tk=tick;tick=id=>{tk(id);if(tab=='tasks'){repeat(list('tasks').find(x=>x.id==id));draw()}};
+const fn=finish;finish=id=>{fn(id);repeat(list('tasks').find(x=>x.id==id));draw()};
+// календарь
+let mon=day().slice(0,7),pick=day();
+const SEASON=['Проверьте запасы семян и составьте план.','Замочите и посейте перец, баклажаны.','Посев томатов на рассаду.','Рассада капусты, огурцов в конце месяца.','Посев зелени и моркови, картофель, теплица.','Высадка теплолюбивых после заморозков, полив и прополка.','Подкормки, сбор ягод, проветривание.','Сбор урожая, заготовки, семена.','Уборка корнеплодов, посадка тюльпанов.','Озимый чеснок, уборка участка, укрытия.','Инвентарь на хранение, защита деревьев.','Отдых и планы на следующий сезон.'];
+function calendar(){const [y,m]=mon.split('-').map(Number),first=(new Date(y,m-1,1).getDay()+6)%7,n=new Date(y,m,0).getDate(),t=list('tasks');
+ let c=['пн','вт','ср','чт','пт','сб','вс'].map(d=>`<small>${d}</small>`).join('')+'<span></span>'.repeat(first);
+ for(let i=1;i<=n;i++){const d=mon+'-'+String(i).padStart(2,'0');c+=`<button class="${d==pick?'main':''} ${d==day()?'now':''}" onclick="pick='${d}';draw()">${i}${t.some(x=>x.date==d&&!x.done)?'<b>•</b>':''}</button>`}
+ $('m').innerHTML=`<div class="row"><button onclick="turnMonth(-1)">◀</button><button onclick="mon=day().slice(0,7);pick=day();draw()">${new Date(y,m-1).toLocaleDateString('ru',{month:'long',year:'numeric'})}</button><button onclick="turnMonth(1)">▶</button></div><div class="cal">${c}</div><p class="hint">${SEASON[m-1]}</p><h2>${ru(pick)}</h2>${t.filter(x=>x.date==pick).map(x=>`<button onclick="${x.done?'':`finish('${x.id}')`}">${x.done?'✅':'⬜'} ${esc(x.title)}</button>`).join('')||'<p>Дел нет.</p>'}<button class="main" onclick="addOn()">＋ Дело на этот день</button>`}
+function turnMonth(s){const [y,m]=mon.split('-').map(Number);mon=new Date(y,m-1+s,1).toLocaleDateString('sv').slice(0,7);pick=mon+'-01';draw()}
+function addOn(){const d=pick;Y=+d.slice(0,4);go('tasks');edit();$('date').value=d}
+// погода
+const frost=()=>D.wx?D.wx.daily.time.filter((t,i)=>t>=day()&&D.wx.daily.temperature_2m_min[i]<=2):[];
+weather=()=>{$('m').innerHTML=`<h2>Погода на даче</h2><p>${D.geo?'Ваш участок':'Юг Петербурга (место не задано)'}</p><div id="w">Загружаю…</div><button onclick="locate()">📍 Я сейчас на даче</button><button onclick="forecast()">🔄 Обновить</button>`;show();forecast()};
+forecast=async()=>{const g=D.geo||[59.83,30.3];try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g[0]}&longitude=${g[1]}&current=weather_code,temperature_2m,relative_humidity_2m,wind_speed_10m&hourly=temperature_2m,precipitation_probability&daily=weather_code,temperature_2m_min,temperature_2m_max,precipitation_sum,wind_gusts_10m_max,uv_index_max&wind_speed_unit=ms&timezone=auto&forecast_days=7`);
+ if(!r.ok)throw 0;D.wx=await r.json();D.wx.at=new Date().toLocaleString('ru');save();show()}catch{if(!D.wx&&$('w'))$('w').textContent='Нет связи. Попробуйте позже.'}};
+function show(){const w=D.wx;if(!w||!$('w'))return;const d=w.daily,h=w.hourly,c=w.current,R=Math.round;
+ const i=Math.max(0,d.time.indexOf(day())),tips=[];
+ if(frost().length)tips.push('❄️ Заморозки: '+frost().map(ru).join(', ')+'. Укройте растения.');
+ if(d.precipitation_sum[i]>=5)tips.push('🌧️ Сегодня дождь, открытые грядки можно не поливать.');
+ if(d.temperature_2m_max[i]>=25)tips.push('☀️ Жара: проветрите теплицу, поливайте вечером.');
+ if(d.wind_gusts_10m_max[i]>=12)tips.push('💨 Сильный ветер: закройте теплицу и подвяжите высокие растения.');
+ const now=c.time.slice(0,13),s=Math.max(0,h.time.findIndex(t=>t.startsWith(now)));
+ $('w').innerHTML=`<div class="item"><b style="font-size:36px">${R(c.temperature_2m)}°</b><div>Влажность ${c.relative_humidity_2m}%, ветер ${R(c.wind_speed_10m)} м/с</div><small>Обновлено ${esc(w.at)}</small></div>${tips.map(t=>`<p class="warn">${t}</p>`).join('')}
+ <h2>По часам</h2><div class="hours">${h.time.slice(s,s+24).map((t,j)=>`<div>${t.slice(11,16)}<b>${R(h.temperature_2m[s+j])}°</b><small>💧${h.precipitation_probability[s+j]}%</small></div>`).join('')}</div>
+ <h2>Неделя</h2>${d.time.map((t,j)=>`<div class="item"><b>${new Date(t+'T12:00').toLocaleDateString('ru',{weekday:'short',day:'numeric',month:'short'})}</b><div>Днём ${R(d.temperature_2m_max[j])}°, ночью ${R(d.temperature_2m_min[j])}°</div><div>Осадки ${d.precipitation_sum[j]} мм, порывы ${R(d.wind_gusts_10m_max[j])} м/с, УФ ${R(d.uv_index_max[j])}</div></div>`).join('')}`}
+const d4=draw;draw=()=>{if(tab=='cal'){dirty=false;nav();$('m').dataset.tab=tab;calendar()}else d4()};
+
+const IMG=['bed','house','tree','bush','flower','home','lawn','play','park','water','compost','shed','barrel','gazebo','fence'];
+Object.assign(KIND,{barrel:['🛢️ Бочка',12,9,'#9fd0e8'],gazebo:['⛺ Беседка',22,17,'#d9a06a'],fence:['🚧 Секция забора',30,8,'#c98a55']});
+KIND.water[0]='💧 Пруд';PEN.path[2]=18;PEN.road[2]=28;PEN.gravel=['Гравий','#cbb99a',24,''];
+const PIC=[[/томат/,'tomato'],[/огур|кабач|тыкв/,'cucumber'],[/перец|баклаж/,'pepper'],[/морков|свёкл|редис|репа/,'carrot'],[/капуст|брокк|салат|шпинат/,'cabbage'],[/картоф/,'potato'],[/клубник|землян|малин/,'strawberry'],[/смородин|крыжов|жимол|черник|ирга|облепих/,'currant'],[/яблон|груш|вишн|слив/,'apple'],[/тюльпан|пион|флокс|лилей|астр|бархат|петун|георгин|роз|гортенз/,'flowers'],[/компост|перегной|зола|мука|мочевин|селитр|фосфат|сульфат|аммофоск|кислот|торф|биогумус|грунт|мульч/,'sack'],[/секатор|лейка|шланг|колышк|горшоч|кассет/,'tool']];
+function pics(sel){for(const el of $('m').querySelectorAll(sel)){const n=el.textContent.toLowerCase(),f=PIC.find(p=>p[0].test(n));if(f)el.insertAdjacentHTML('afterbegin',`<img class="pic" src="v_${f[1]}.webp" alt="">`)}}
+const fd=find;find=()=>{fd();pics('#c summary b')};
+const d5=draw;draw=()=>{d5();if(tab=='plants')pics('#r .item>b')};
+const rw=rows;rows=q=>{rw(q);if(tab=='plants')pics('#r .item>b:not(:has(img))')};
+const sky=c=>c>=95?'storm':(c>=71&&c<=77)||c==85||c==86?'snow':c>=51?'rain':c==0?'sun':c<3?'partly':'cloud';
+const wi=(n,s=56)=>`<img src="w_${n}.webp" alt="" style="width:${s}px;height:${s}px;object-fit:contain;vertical-align:middle;margin-right:8px">`;
+const sh=show;show=()=>{sh();const w=D.wx;if(!w||!$('w'))return;
+ const items=$('w').querySelectorAll('.item');
+ if(w.current.weather_code!=null)items[0].insertAdjacentHTML('afterbegin',wi(sky(w.current.weather_code),88));
+ if(w.daily.weather_code)w.daily.weather_code.forEach((c,i)=>items[i+1]?.insertAdjacentHTML('afterbegin',wi(sky(c))));
+ for(const p of $('w').querySelectorAll('.warn'))p.insertAdjacentHTML('afterbegin',/Замороз/.test(p.textContent)?wi('frost',40):/ветер/.test(p.textContent)?wi('wind',40):'')};
