@@ -29,7 +29,7 @@ function draw(){
  rows('');
 }
 function rows(q){
- const s=S[tab],a=list(tab).filter(x=>Object.entries(x).filter(e=>e[0]!='photo').join(' ').toLowerCase().includes(q.toLowerCase()));
+ const s=S[tab],a=list(tab).filter(inYear).filter(x=>Object.entries(x).filter(e=>e[0]!='photo').join(' ').toLowerCase().includes(q.toLowerCase()));
  if(tab=='tasks')a.sort((x,y)=>(x.done||0)-(y.done||0)||(x.date||'9').localeCompare(y.date||'9'));
  $('r').innerHTML=a.map(x=>`<div class="item ${x.done?'done':''}"><b>${esc(x.title)}</b>
  ${s.f.slice(1).filter(f=>f[2]!='photo'&&x[f[0]]).map(f=>`<div>${f[2]=='date'?f[1]+': '+ru(x[f[0]]):esc(x[f[0]])}</div>`).join('')}
