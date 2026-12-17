@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#1f5130"><title>Заметки Садовода</title>
+<meta name="theme-color" content="#244D37"><title>Заметки Садовода</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;font:20px/1.45 system-ui,sans-serif;background:#f3f7f1;color:#111;padding-bottom:110px}
@@ -24,6 +24,18 @@ nav{background:var(--card);border-top:1px solid var(--acc)}nav .on{background:va
 .warn{color:#241a00}.hint{background:var(--soft);border-radius:14px;padding:10px 14px;font-size:17px;margin:0 0 12px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{width:auto;flex:1 1 40%;font-size:17px}summary{min-height:36px;cursor:pointer}
 @media(min-width:800px){main{max-width:900px}nav{justify-content:center}nav button{max-width:160px}}
+:root{--bg:#F7F3E9;--card:#FFFDF7;--ink:#202B22;--acc:#244D37;--soft:#DFEADB;--line:#D4DCCE;--on:#fff;--wb:#F6E2CB;--wt:#663613}
+@media(prefers-color-scheme:dark){:root{--bg:#16221A;--card:#202D24;--ink:#F7F3E9;--acc:#B9DDBE;--soft:#324C3A;--line:#435548;--on:#152718;--wb:#493021;--wt:#FFD6AD}.main{color:var(--on)!important}}
+body{font-family:Inter,system-ui,sans-serif;padding-bottom:120px}h1,h2{font-family:"PT Serif",Georgia,serif;font-weight:700}
+header{background:var(--bg);color:var(--ink);border-radius:0;border-bottom:1px solid var(--line)}h1{font-size:22px}h2{font-size:30px}
+button,.btn,input,select,textarea{border:1px solid var(--line);border-radius:12px}.main{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.item{border:1px solid var(--line);border-radius:16px;box-shadow:none}.warn{background:var(--wb);color:var(--wt);border:1px solid var(--wt)}
+nav{border-top:1px solid var(--line)}nav button{border:1px solid transparent}nav .on{border-color:var(--acc);font-weight:700}
+nav span img{width:36px;height:32px;object-fit:contain;display:block;margin:auto}
+.banner{width:100%;height:110px;object-fit:cover;border-radius:16px;display:block}
+.empty{text-align:center}.empty img{display:block;width:130px;margin:12px auto}
+#plan{border-radius:16px}.tag{position:absolute;bottom:0;left:50%;transform:translateX(-50%);background:#FFFDF7e6;color:#202B22;border-radius:8px;padding:0 6px;white-space:nowrap;font-size:13px}
+[data-tab=set]>button{text-align:left}[data-tab=set]>button:not(.main)::after{content:"›";float:right}
 </style></head><body>
 <header><h1>Заметки Садовода</h1></header>
 <main id="m"></main><nav id="n"></nav><script src="app.js"></script><script src="ext.js"></script></body></html>

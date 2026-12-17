@@ -90,7 +90,7 @@ function catalog(){$('m').innerHTML=`<h2>Справочник: юг Петерб
 function find(){const q=$('q').value.trim().toLowerCase().replace(/ё/g,'е');
  for(const b of $('m').querySelectorAll('.chips button'))b.className=!q&&b.textContent==grp?'main':'';
  const res=CL.map((c,i)=>({...c,i})).filter(c=>q?c.n.toLowerCase().replace(/ё/g,'е').includes(q):c.g==grp);
- $('c').innerHTML=res.map(c=>{const [n,info]=c.n.split(': ');return `<details class="item"><summary><b>${n}</b></summary><p>${info||c.g}</p>${c.i<CL.findIndex(x=>x.g=='Удобрения и почва')?`<button onclick="take('plants',${c.i})">＋ В мои растения</button>`:''}<button onclick="take('buy',${c.i})">🛒 В покупки</button></details>`}).join('')||'<p>Ничего не найдено.</p>'}
+ $('c').innerHTML=res.map(c=>{const [n,info]=c.n.split(': ');return `<details class="item" ontoggle="more(this,${c.i})"><summary><b>${n}</b></summary><p>${info||c.g}</p>${c.i<CL.findIndex(x=>x.g=='Удобрения и почва')?`<button onclick="take('plants',${c.i})">＋ В мои растения</button>`:''}<button onclick="take('buy',${c.i})">🛒 В покупки</button></details>`}).join('')||'<p>Ничего не найдено.</p>'}
 function take(k,i){const [n,info]=CL[i].n.split(': ');list(k).unshift({id:newId(),title:n,text:info||'',y:new Date().getFullYear()});save();alert('Добавлено: '+n)}
 settings=()=>{oset();$('m').insertAdjacentHTML('afterbegin',`<button class="main" onclick="go('cat')">📚 Справочник</button>${[['tasks','✅ Дела'],['notes','📝 Заметки'],['beds','🟫 Грядки и севооборот']].map(([k,n])=>`<button onclick="go('${k}')">${n}</button>`).join('')}<button onclick="D.big=!D.big;save();draw()">🔠 ${D.big?'Обычный':'Крупнее'} текст</button>`);
  $('m').insertAdjacentHTML('beforeend',`<button onclick="D.on.map=D.on.map===false;save();draw()">${D.on.map!==false?'✅ Включено':'⬜ Выключено'}: План дачи</button>`)};
@@ -120,3 +120,32 @@ const st=settings;settings=()=>{st();$('m').insertAdjacentHTML('beforeend','<but
 
 const HINT={today:'Дела на сегодня и быстрые кнопки.',plants:'Ваши растения и сорта: даты посева, фото, оценка урожая.',map:'План участка: что где растёт и какой был уход.',buy:'Что купить в магазине. Купленное отмечайте «Готово».',notes:'Любые записи с бумажек: рецепты, советы, телефоны.',tasks:'Что и когда сделать. Здесь же план на будущий год.',beds:'Что росло на каждой грядке по годам, чтобы чередовать культуры.',stock:'Что уже лежит в сарае: удобрения, семена, грунт.',weather:'Прогноз на пять дней и предупреждение о заморозках.',cat:'Подсказки по растениям, удобрениям и инвентарю.',set:'Остальные разделы, настройки и копия записей.'};
 const dr=draw;draw=()=>{dr();$('m').insertAdjacentHTML('afterbegin',`<p class="hint">${HINT[tab]||''}</p>`)};
+
+const B='https://fb.ru/article/178802/sorta-tomatov-dlya-leningradskoy-oblasti-sorta-tomatov-dlya-teplits-i-otkryitogo-grunta',O='https://orchardo.ru/31657-tomatyi-dlya-leningradskoy-oblasti-sorta.html',K='https://2sotki.ru/vyraschivanie-skorospelyh-kultur-v-usloviyah-leningradskoy-oblasti.html',Z='https://naked-science.ru/article/column/sorta-klubniki-dlya-lenin';
+const INFO={
+'Томат':['Свет и тепло. Рассаду перед высадкой закаливайте. Поливайте под корень, теплицу проветривайте: сырость помогает фитофторе. Не сажайте после картофеля, перца и баклажанов.',[['Ленинградский скороспелый','для теплицы',B],['Карлик 1185','для открытого грунта',B],['Невский','для плёночных укрытий',B],['Грунтовый грибовский 1180','для парника',B],['Северёнок','раннеспелый, грядки и плёнка',O],['Мишка на севере','раннеспелый салатный',O],['Сибирский скороспелый','80–90 дней, холодостойкий',K]]],
+'Огурец':['Любит тёплую плодородную почву и тёплую воду. Корни неглубоко, поэтому рыхлите осторожно. Собирайте часто.',[['Герман','40–45 дней, хрустящие короткие плоды',K]]],
+'Клубника':['Солнечное место без застоя воды. Мульчируйте, убирайте лишние усы, на новое место пересаживайте раз в 3–4 года.',[['Мальга','раннеспелый',Z],['Дульсинея','самый сладкий в исследовании НовГУ',Z],['Мунира','много растворимых веществ',Z]]],
+'Картофель':['Клубни заранее прорастите на свету. Окучивайте 2 раза. Меняйте место каждый год.',[]],
+'Морковь':['Рыхлая почва без свежего навоза. Всходы проредите, поливайте равномерно.',[]],
+'Капуста':['Нужны солнце, влага и известкованная почва. Не сажайте после других капустных.',[]]};
+function more(el,i){
+ if(!el.open||el.dataset.done)return;el.dataset.done=1;
+ const [n]=CL[i].n.split(': '),key=n.split(/[ ,]/)[0],inf=INFO[key],link=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+ let h=inf?`<p>${inf[0]}</p>`:'';
+ if(inf&&inf[1].length)h+=`<details><summary><b>Сорта (${inf[1].length})</b></summary>${inf[1].map(v=>`<p><b>${v[0]}</b>: ${v[1]}. ${link(v[2],'Источник')}<button onclick="takeSort('${key} ${v[0]}')">＋ В мои растения</button></p>`).join('')}</details>`;
+ el.querySelector('p').insertAdjacentHTML('afterend',h+'<div class="wiki"></div>');
+ const box=el.querySelector('.wiki'),names={'Томат':'Томат','Огурец':'Огурец обыкновенный','Перец':'Перец стручковый','Капуста':'Капуста огородная','Кабачок':'Кабачок','Клубника':'Клубника'};
+ fetch('https://ru.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(names[key]||n.split(/[,:]/)[0])).then(r=>r.ok?r.json():Promise.reject()).then(w=>{
+  if(w.type!='standard')return;
+  box.innerHTML=(w.thumbnail?`<img src="${esc(w.thumbnail.source)}" alt="${esc(w.title)}">`:'')+`<p>${link(esc(w.content_urls.mobile.page),'Статья и фото: Википедия')}</p>`}).catch(()=>{delete el.dataset.done;el.dataset.done='';box.textContent='Фото появится при наличии интернета.'})}
+function takeSort(n){list('plants').unshift({id:newId(),title:n,y:new Date().getFullYear()});save();alert('Добавлено: '+n)}
+
+const nv=nav;nav=()=>{nv();for(const b of $('n').children){const k=b.getAttribute('onclick').match(/'(\w+)'/)[1];b.querySelector('span').innerHTML=`<img src="${k}.webp" alt="">`}};
+const du=draw;draw=()=>{du();$('m').dataset.tab=tab;
+ if(tab=='today')$('m').insertAdjacentHTML('afterbegin','<img class="banner" src="banner.webp" alt="">');
+ const art={buy:'empty',notes:'note',tasks:'note'}[tab]||'can';
+ for(const p of $('m').querySelectorAll('p'))if(/пока пусто|дел нет/.test(p.textContent)){p.className='empty';p.insertAdjacentHTML('afterbegin',`<img src="${art}.webp" alt="">`)}
+ if(tab=='map')for(const el of $('plan').children){const o=plan().find(x=>x.id==el.dataset.id);
+  el.style.background=`url(${o.k}.webp) center/100% 100% no-repeat`;el.style.border=o.id==sel?'3px dashed #c0392b':'0';
+  el.innerHTML=`<span class="tag">${esc(o.name||KIND[o.k][0].slice(3))}</span>`}};

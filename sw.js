@@ -1,4 +1,4 @@
-const C='garden-v4',F=['./','index.html','app.js','ext.js','manifest.json','icon-192.png','icon-512.png'];
+const C='garden-v6',F=['./','index.html','app.js','ext.js','banner.webp','bed.webp','bush.webp','buy.webp','can.webp','empty.webp','flower.webp','home.webp','house.webp','map.webp','note.webp','plants.webp','set.webp','today.webp','tree.webp','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F))));
 self.addEventListener('fetch',e=>{
  if(e.request.method!='GET'||!e.request.url.startsWith(self.location.origin))return;
