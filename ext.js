@@ -81,3 +81,34 @@ function take(k,i){const [n,info]=CL[i].n.split(': ');list(k).unshift({id:newId(
 settings=()=>{oset();$('m').insertAdjacentHTML('afterbegin',`<button class="main" onclick="go('cat')">📚 Справочник</button>${[['tasks','✅ Дела'],['notes','📝 Заметки'],['beds','🟫 Грядки и севооборот']].map(([k,n])=>`<button onclick="go('${k}')">${n}</button>`).join('')}<button onclick="D.big=!D.big;save();draw()">🔠 ${D.big?'Обычный':'Крупнее'} текст</button>`);
  $('m').insertAdjacentHTML('beforeend',`<button onclick="D.on.map=D.on.map===false;save();draw()">${D.on.map!==false?'✅ Включено':'⬜ Выключено'}: План дачи</button>`)};
 const ob=backup;backup=()=>{D.backup=Date.now();save();ob()};
+function clean(n){
+ const bad=()=>{throw new Error('bad')},obj=v=>v&&typeof v=='object'&&!Array.isArray(v)?v:bad(),arr=v=>Array.isArray(v)?v:bad();
+ const id=v=>/^[a-z0-9]+$/i.test(v)?v:bad(),num=v=>Number.isFinite(v)?v:bad();
+ const img=v=>!v||/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)?v:bad();
+ const str=o=>{for(const k of ['title','text','cat','rate','fam','qty','name','note','date','sown','pick','out','until'])if(k in o&&typeof o[k]!='string')bad()};
+ obj(n);obj(n.on);
+ for(const [k,a] of Object.entries(obj(n.items))){if(!Object.hasOwn(S,k))bad();
+  for(const x of arr(a)){obj(x);id(x.id);str(x);if(typeof x.title!='string')bad();img(x.photo);
+   if('y' in x)num(x.y);if('year' in x)num(x.year);
+   for(const h of arr(x.hist||[])){num(h.year);if(typeof h.fam!='string')bad()}
+   for(const d of arr(x.diary||[])){img(d.p);if(typeof d.d!='string')bad()}}}
+ for(const a of Object.values(obj(n.map||{})))for(const o of arr(a)){id(o.id);str(o);if(!Object.hasOwn(KIND,o.k))bad();[o.x,o.y,o.w,o.h].forEach(num);
+  for(const l of arr(o.log||[]))if(typeof l.d!='string'||typeof l.a!='string')bad()}
+ if(n.geo)arr(n.geo).forEach(num);
+ return n}
+restore=async el=>{try{const n=clean(JSON.parse(await el.files[0].text()));
+ if(!confirm('Заменить все записи записями из копии?'))return;
+ await req('readwrite',s=>s.put(D,'prev'));D=n;await save();go('today')}catch{alert('Этот файл не подходит или повреждён. Записи не изменены.')}};
+async function undoRestore(){const p=await req('readonly',s=>s.get('prev'));
+ if(!p)return alert('Возвращать нечего');
+ if(confirm('Вернуть записи, которые были до восстановления?')){D=p;await save();go('today')}}
+const st=settings;settings=()=>{st();$('m').insertAdjacentHTML('beforeend','<button onclick="undoRestore()">↩️ Отменить восстановление</button>')};
+copyYear=()=>{const a=list(tab),have=a.filter(x=>yearOf(x)==Y).map(x=>x.title);
+ for(const x of a.filter(x=>yearOf(x)==Y-1&&!have.includes(x.title))){
+  const c={...x,id:newId(),y:Y,done:0,sown:'',pick:'',out:'',diary:[]};
+  if(x.date)c.date=Y+(x.date.slice(4)=='-02-29'?'-02-28':x.date.slice(4));
+  a.push(c)}
+ save();draw()};
+addObj=k=>{const [,w,h]=KIND[k],a=plan();let px=2,py=2;
+ search:for(let y=2;y<=100-h;y+=2)for(let x=2;x<=100-w;x+=2)if(!a.some(o=>x<o.x+o.w&&x+w>o.x&&y<o.y+o.h&&y+h>o.y)){px=x;py=y;break search}
+ sel=newId();a.push({id:sel,k,w,h,x:px,y:py,name:''});save();draw()};

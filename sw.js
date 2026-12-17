@@ -1,6 +1,7 @@
-const C='garden-v2',F=['./','index.html','app.js','ext.js','manifest.json','icon-192.png','icon-512.png'];
+const C='garden-v3',F=['./','index.html','app.js','ext.js','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F))));
 self.addEventListener('fetch',e=>{
  if(e.request.method!='GET'||!e.request.url.startsWith(self.location.origin))return;
  e.respondWith(fetch(e.request).then(r=>{if(r.ok){const x=r.clone();caches.open(C).then(c=>c.put(e.request,x))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true})));
 });
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('garden-')&&n!=C).map(n=>caches.delete(n))))));
