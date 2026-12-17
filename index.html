@@ -15,6 +15,15 @@ label{display:block;margin-top:12px;font-weight:700}textarea{min-height:120px}
 .row{display:flex;gap:8px}.warn{background:#fff0b3;border:3px solid #9a3b00;border-radius:12px;padding:12px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:3px solid #1f5130;padding:4px}
 nav button{border:0;margin:0;font-size:14px;padding:4px 0}nav span{display:block;font-size:26px}nav .on{background:#cfe8c9}
+:root{color-scheme:light dark;--bg:#f4f6ef;--card:#fff;--ink:#17210f;--acc:#2c6a3f;--soft:#dcefd3}
+@media(prefers-color-scheme:dark){:root{--bg:#121710;--card:#1f271c;--ink:#f1f5ec;--acc:#8fd19e;--soft:#2f4a30}.main{color:#10200f!important}}
+body{background:var(--bg);color:var(--ink)}header{background:#1f5130;border-radius:0 0 22px 22px}
+button,.btn,input,select,textarea{background:var(--card);color:var(--ink);border:1.5px solid var(--acc);border-radius:16px}
+.main{background:var(--acc);color:#fff}.item{background:var(--card);border:0;border-left:6px solid var(--acc);border-radius:16px;box-shadow:0 2px 8px #0002}
+nav{background:var(--card);border-top:1px solid var(--acc)}nav .on{background:var(--soft)}
+.warn{color:#241a00}.hint{background:var(--soft);border-radius:14px;padding:10px 14px;font-size:17px;margin:0 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{width:auto;flex:1 1 40%;font-size:17px}summary{min-height:36px;cursor:pointer}
+@media(min-width:800px){main{max-width:900px}nav{justify-content:center}nav button{max-width:160px}}
 </style></head><body>
 <header><h1>Заметки Садовода</h1></header>
 <main id="m"></main><nav id="n"></nav><script src="app.js"></script><script src="ext.js"></script></body></html>

@@ -22,9 +22,12 @@ draw=()=>{dirty=false;$('m').style.zoom=D.big?1.2:1;nav();
   const old=list(tab).filter(x=>yearOf(x)==Y-1);
   if(old.length)$('m').insertAdjacentHTML('beforeend',`<details class="item"><summary>Что было в ${Y-1} году (${old.length})</summary>${old.map(x=>`<div>• ${esc(x.title)} ${ru(x.date||x.sown)} ${esc(x.rate||'')}</div>`).join('')}<button onclick="copyYear()">Перенести в ${Y}</button></details>`)}
 };
-function copyYear(){const have=list(tab).filter(x=>yearOf(x)==Y).map(x=>x.title);
- for(const x of list(tab).filter(x=>yearOf(x)==Y-1&&!have.includes(x.title)))list(tab).push({id:newId(),title:x.title,text:x.text,y:Y,done:0,date:x.date?Y+(x.date.slice(4)=='-02-29'?'-02-28':x.date.slice(4)):''});
- save();draw()}
+function copyYear(){const a=list(tab),have=a.filter(x=>yearOf(x)==Y).map(x=>x.title);
+ for(const x of a.filter(x=>yearOf(x)==Y-1&&!have.includes(x.title))){
+  const c={...x,id:newId(),y:Y,done:0,sown:'',pick:'',out:'',diary:[]};
+  if(x.date)c.date=Y+(x.date.slice(4)=='-02-29'?'-02-28':x.date.slice(4));
+  a.push(c)}
+ save();draw()};
 rows=q=>{orows(q);if(tab=='plants')for(const b of $('r').querySelectorAll('.item')){
  const id=b.innerHTML.match(/edit\('(\w+)'\)/)[1],x=list('plants').find(p=>p.id==id);
  b.insertAdjacentHTML('beforeend',`<label class="btn">📷 Фото в дневник<input type="file" accept="image/*" hidden onchange="diary('${id}',this)"></label>`+((x.diary||[]).length?`<details><summary>Дневник (${x.diary.length})</summary>${x.diary.map((d,i)=>`<div>${ru(d.d)}<img src="${esc(d.p)}" alt="Фото"><button onclick="delShot('${id}',${i})">Удалить фото</button></div>`).join('')}</details>`:''))}};
@@ -43,28 +46,35 @@ function finish(id){list('tasks').find(x=>x.id==id).done=1;save();draw()}
 const KIND={bed:['🥕 Грядка',34,10,'#b98a62'],house:['🏡 Теплица',30,22,'#bfe3ee'],tree:['🌳 Дерево',16,12,'#8fca74'],bush:['🫐 Куст',12,9,'#b5dc8c'],flower:['🌷 Клумба',20,12,'#f5c3d5'],home:['🏠 Дом',30,18,'#d9d2c5']};
 const ACT=['Полито','Опрыскано','Опылено','Подкормлено','Урожай собран'];
 const plan=()=>{D.map=D.map||{};return D.map[Y]||(D.map[Y]=[])};
+let steps=[];
+const snapMap=()=>steps.push([Y,JSON.stringify(plan())]);
+function undo(){const s=steps.pop();if(!s)return alert('Отменять нечего');Y=s[0];D.map[Y]=JSON.parse(s[1]);sel=null;save();draw()}
+function dup(){const o=obj();snapMap();sel=newId();plan().push({...o,id:sel,log:[],note:'',x:Math.max(0,Math.min(100-o.w,o.x+4)),y:Math.max(0,Math.min(100-o.h,o.y+4))});save();draw()}
 function map(){
  const a=plan(),o=a.find(x=>x.id==sel);
  $('m').innerHTML=yearBar()+`<button onclick="move=!move;draw()">${move?'✅ Закончить расстановку':'✋ Расставить и добавить'}</button>
  ${move?`<div class="row" style="flex-wrap:wrap">${Object.entries(KIND).map(([k,v])=>`<button style="width:48%" onclick="addObj('${k}')">＋ ${v[0]}</button>`).join('')}</div>`:''}
+ ${move?'<button onclick="undo()">↶ Отменить действие</button>':''}
  ${!a.length&&D.map[Y-1]?.length?`<button onclick="copyMap()">Взять план ${Y-1} года</button>`:''}
- <div id="plan" style="position:relative;height:520px;background:#e4efd8;border:3px solid #1f5130;margin-top:8px;overflow:hidden">${a.map(x=>`<div data-id="${x.id}" style="position:absolute;left:${x.x}%;top:${x.y}%;width:${x.w}%;height:${x.h}%;background:${KIND[x.k][3]};border:${x.id==sel?'4px solid #c0392b':'1px solid #333'};font-size:14px;overflow:hidden;${move?'touch-action:none':''}">${esc(x.name||KIND[x.k][0])}</div>`).join('')}</div>
+ <div id="plan" style="position:relative;height:520px;background:#e4efd8 repeating-linear-gradient(90deg,#0002 0 1px,transparent 1px 10%);color:#111;border:3px solid #1f5130;margin-top:8px;overflow:hidden">${a.map(x=>`<div data-id="${x.id}" style="position:absolute;left:${x.x}%;top:${x.y}%;width:${x.w}%;height:${x.h}%;background:${KIND[x.k][3]};border:${x.id==sel?'4px solid #c0392b':'1px solid #333'};font-size:14px;border-radius:8px;text-align:center;overflow:hidden;${move?'touch-action:none':''}">${esc(x.name||KIND[x.k][0])}</div>`).join('')}</div>
  <div id="p">${o?panel(o):'<p>Нажмите на предмет, чтобы отметить уход.</p>'}</div>`;
  for(const el of $('plan').children){const x=a.find(i=>i.id==el.dataset.id);
   el.onclick=()=>{if(!move){sel=x.id;draw()}};
-  el.onpointerdown=e=>{if(!move)return;sel=x.id;el.setPointerCapture(e.pointerId);const r=$('plan').getBoundingClientRect(),sx=e.clientX,sy=e.clientY,bx=x.x,by=x.y;
-   el.onpointermove=m=>{x.x=Math.max(0,Math.min(100-x.w,bx+(m.clientX-sx)/r.width*100));x.y=Math.max(0,Math.min(100-x.h,by+(m.clientY-sy)/r.height*100));el.style.left=x.x+'%';el.style.top=x.y+'%'};
-   el.onpointerup=el.onpointercancel=()=>{el.onpointermove=null;save();draw()}}}
+  el.onpointerdown=e=>{if(!move)return;sel=x.id;el.setPointerCapture(e.pointerId);const r=$('plan').getBoundingClientRect(),sx=e.clientX,sy=e.clientY,bx=x.x,by=x.y,before=JSON.stringify(a),sn=v=>Math.round(v/2)*2;
+   el.onpointermove=m=>{x.x=Math.max(0,Math.min(100-x.w,sn(bx+(m.clientX-sx)/r.width*100)));x.y=Math.max(0,Math.min(100-x.h,sn(by+(m.clientY-sy)/r.height*100)));el.style.left=x.x+'%';el.style.top=x.y+'%'};
+   el.onpointerup=el.onpointercancel=()=>{el.onpointermove=null;if(x.x!=bx||x.y!=by)steps.push([Y,before]);save();draw()}}}
 }
 function panel(o){const log=o.log||[];return `<div class="item"><b>${KIND[o.k][0]}</b><label>Что здесь растёт</label><input value="${esc(o.name)}" onchange="setObj('name',this.value)">
- ${move?`<div class="row"><button onclick="size(1.2)">Больше</button><button onclick="size(.8)">Меньше</button></div><button onclick="turn()">🔄 Повернуть</button><button onclick="delObj()">🗑️ Убрать</button>`:
+ ${move?`<div class="row"><button onclick="size(1.2)">Больше</button><button onclick="size(.8)">Меньше</button></div><button onclick="dup()">⧉ Сделать копию</button><button onclick="turn()">🔄 Повернуть</button><button onclick="delObj()">🗑️ Убрать</button>`:
  ACT.map((n,i)=>`<button onclick="mark(${i})">${log.some(l=>l.d==day()&&l.a==n)?'✅':'⬜'} ${n}</button>`).join('')+`<label>Комментарий</label><textarea onchange="setObj('note',this.value)">${esc(o.note)}</textarea><details><summary>История</summary>${log.slice().reverse().map(l=>`<div>${ru(l.d)} — ${esc(l.a)}</div>`).join('')}</details>`}</div>`}
 const obj=()=>plan().find(x=>x.id==sel);
-function addObj(k){const [,w,h]=KIND[k];sel=newId();plan().push({id:sel,k,w,h,x:5,y:5,name:''});save();draw()}
+function addObj(k){snapMap();const [,w,h]=KIND[k],a=plan();let px=2,py=2;
+ search:for(let y=2;y<=100-h;y+=2)for(let x=2;x<=100-w;x+=2)if(!a.some(o=>x<o.x+o.w&&x+w>o.x&&y<o.y+o.h&&y+h>o.y)){px=x;py=y;break search}
+ sel=newId();a.push({id:sel,k,w,h,x:px,y:py,name:''});save();draw()}
 function setObj(k,v){obj()[k]=v;save()}
-function size(f){const o=obj();o.w=Math.max(8,Math.min(100,o.w*f));o.h=Math.max(6,Math.min(100,o.h*f));save();draw()}
-function turn(){const o=obj();[o.w,o.h]=[Math.min(100,o.h*1.5),o.w/1.5];save();draw()}
-function delObj(){if(confirm('Убрать с плана?')){D.map[Y]=plan().filter(x=>x.id!=sel);sel=null;save();draw()}}
+function size(f){const o=obj();snapMap();o.w=Math.max(8,Math.min(100,o.w*f));o.h=Math.max(6,Math.min(100,o.h*f));save();draw()}
+function turn(){const o=obj();snapMap();[o.w,o.h]=[Math.min(100,o.h*1.5),o.w/1.5];save();draw()}
+function delObj(){if(confirm('Убрать с плана?')){snapMap();D.map[Y]=plan().filter(x=>x.id!=sel);sel=null;save();draw()}}
 function mark(i){const o=obj(),log=o.log||(o.log=[]),j=log.findIndex(l=>l.d==day()&&l.a==ACT[i]);j<0?log.push({d:day(),a:ACT[i]}):log.splice(j,1);save();draw()}
 function copyMap(){D.map[Y]=D.map[Y-1].map(x=>({...x,log:[],note:''}));save();draw()}
 const CAT={
@@ -75,8 +85,12 @@ const CAT={
 'Удобрения и почва':'Компост|Перегной|Зола: калий, снижает кислотность|Доломитовая мука: раскисление почвы|Мочевина: азот, весной|Аммиачная селитра: азот|Суперфосфат: фосфор|Сульфат калия: калий, конец лета|Нитроаммофоска: комплексное|Монофосфат калия|Борная кислота: для завязи|Торф|Биогумус|Грунт для рассады|Мульча',
 'Защита и инвентарь':'Фитоспорин: от болезней|Медный купорос|Бордоская смесь|Зелёное мыло: от тли|Укрывной материал|Плёнка для теплицы|Секатор|Лейка|Шланг|Колышки и подвязки|Торфяные горшочки|Кассеты для рассады'};
 const CL=Object.entries(CAT).flatMap(([g,s])=>s.split('|').map(n=>({g,n})));
-function catalog(){$('m').innerHTML=`<h2>Справочник: юг Петербурга</h2><p class="warn">Сроки примерные. Заморозки бывают до начала июня, смотрите прогноз. Средства применяйте по инструкции на упаковке.</p><input placeholder="🔍 Найти" oninput="find(this.value)"><div id="c"></div>`;find('')}
-function find(q){$('c').innerHTML=CL.map((c,i)=>c.n.toLowerCase().includes(q.toLowerCase())?`<div class="item"><small>${c.g}</small><div>${c.n}</div>${CL.findIndex(e=>e.g=='Удобрения и почва')>i?`<button onclick="take('plants',${i})">＋ В мои растения</button>`:''}<button onclick="take('buy',${i})">🛒 В покупки</button></div>`:'').join('')}
+let grp='Овощи';
+function catalog(){$('m').innerHTML=`<h2>Справочник: юг Петербурга</h2><p class="warn">Сроки примерные, смотрите прогноз. Средства применяйте по инструкции.</p><input id="q" placeholder="🔍 Искать во всех разделах" oninput="find()"><div class="chips">${Object.keys(CAT).map(g=>`<button onclick="grp='${g}';$('q').value='';find()">${g}</button>`).join('')}</div><div id="c"></div>`;find()}
+function find(){const q=$('q').value.trim().toLowerCase().replace(/ё/g,'е');
+ for(const b of $('m').querySelectorAll('.chips button'))b.className=!q&&b.textContent==grp?'main':'';
+ const res=CL.map((c,i)=>({...c,i})).filter(c=>q?c.n.toLowerCase().replace(/ё/g,'е').includes(q):c.g==grp);
+ $('c').innerHTML=res.map(c=>{const [n,info]=c.n.split(': ');return `<details class="item"><summary><b>${n}</b></summary><p>${info||c.g}</p>${c.i<CL.findIndex(x=>x.g=='Удобрения и почва')?`<button onclick="take('plants',${c.i})">＋ В мои растения</button>`:''}<button onclick="take('buy',${c.i})">🛒 В покупки</button></details>`}).join('')||'<p>Ничего не найдено.</p>'}
 function take(k,i){const [n,info]=CL[i].n.split(': ');list(k).unshift({id:newId(),title:n,text:info||'',y:new Date().getFullYear()});save();alert('Добавлено: '+n)}
 settings=()=>{oset();$('m').insertAdjacentHTML('afterbegin',`<button class="main" onclick="go('cat')">📚 Справочник</button>${[['tasks','✅ Дела'],['notes','📝 Заметки'],['beds','🟫 Грядки и севооборот']].map(([k,n])=>`<button onclick="go('${k}')">${n}</button>`).join('')}<button onclick="D.big=!D.big;save();draw()">🔠 ${D.big?'Обычный':'Крупнее'} текст</button>`);
  $('m').insertAdjacentHTML('beforeend',`<button onclick="D.on.map=D.on.map===false;save();draw()">${D.on.map!==false?'✅ Включено':'⬜ Выключено'}: План дачи</button>`)};
@@ -96,19 +110,13 @@ function clean(n){
   for(const l of arr(o.log||[]))if(typeof l.d!='string'||typeof l.a!='string')bad()}
  if(n.geo)arr(n.geo).forEach(num);
  return n}
-restore=async el=>{try{const n=clean(JSON.parse(await el.files[0].text()));
+async function restore(el){try{const n=clean(JSON.parse(await el.files[0].text()));
  if(!confirm('Заменить все записи записями из копии?'))return;
- await req('readwrite',s=>s.put(D,'prev'));D=n;await save();go('today')}catch{alert('Этот файл не подходит или повреждён. Записи не изменены.')}};
+ await req('readwrite',s=>s.put(D,'prev'));D=n;await save();go('today')}catch{alert('Этот файл не подходит или повреждён. Записи не изменены.')}}
 async function undoRestore(){const p=await req('readonly',s=>s.get('prev'));
  if(!p)return alert('Возвращать нечего');
  if(confirm('Вернуть записи, которые были до восстановления?')){D=p;await save();go('today')}}
 const st=settings;settings=()=>{st();$('m').insertAdjacentHTML('beforeend','<button onclick="undoRestore()">↩️ Отменить восстановление</button>')};
-copyYear=()=>{const a=list(tab),have=a.filter(x=>yearOf(x)==Y).map(x=>x.title);
- for(const x of a.filter(x=>yearOf(x)==Y-1&&!have.includes(x.title))){
-  const c={...x,id:newId(),y:Y,done:0,sown:'',pick:'',out:'',diary:[]};
-  if(x.date)c.date=Y+(x.date.slice(4)=='-02-29'?'-02-28':x.date.slice(4));
-  a.push(c)}
- save();draw()};
-addObj=k=>{const [,w,h]=KIND[k],a=plan();let px=2,py=2;
- search:for(let y=2;y<=100-h;y+=2)for(let x=2;x<=100-w;x+=2)if(!a.some(o=>x<o.x+o.w&&x+w>o.x&&y<o.y+o.h&&y+h>o.y)){px=x;py=y;break search}
- sel=newId();a.push({id:sel,k,w,h,x:px,y:py,name:''});save();draw()};
+
+const HINT={today:'Дела на сегодня и быстрые кнопки.',plants:'Ваши растения и сорта: даты посева, фото, оценка урожая.',map:'План участка: что где растёт и какой был уход.',buy:'Что купить в магазине. Купленное отмечайте «Готово».',notes:'Любые записи с бумажек: рецепты, советы, телефоны.',tasks:'Что и когда сделать. Здесь же план на будущий год.',beds:'Что росло на каждой грядке по годам, чтобы чередовать культуры.',stock:'Что уже лежит в сарае: удобрения, семена, грунт.',weather:'Прогноз на пять дней и предупреждение о заморозках.',cat:'Подсказки по растениям, удобрениям и инвентарю.',set:'Остальные разделы, настройки и копия записей.'};
+const dr=draw;draw=()=>{dr();$('m').insertAdjacentHTML('afterbegin',`<p class="hint">${HINT[tab]||''}</p>`)};

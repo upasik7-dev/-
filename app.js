@@ -83,10 +83,6 @@ function settings(){
 }
 function toggle(k){D.on[k]=!D.on[k];save();draw()}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='zametki-'+day()+'.json';a.click()}
-async function restore(el){
- try{const n=JSON.parse(await el.files[0].text());if(!n.items||!n.on)throw 0;
- if(confirm('Заменить все записи записями из копии?')){D=n;await save();go('plants')}}catch{alert('Этот файл не подходит')}
-}
 function weather(){
  $('m').innerHTML=`<h2>Погода на даче</h2><div id="w">${D.geo?'Загружаю…':'Один раз укажите место, стоя на даче.'}</div><button onclick="locate()">📍 Я сейчас на даче</button>`;
  if(D.geo)forecast();
