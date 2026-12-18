@@ -38,6 +38,17 @@ nav span img{width:36px;height:32px;object-fit:contain;display:block;margin:auto
 [data-tab=set]>button{text-align:left}[data-tab=set]>button:not(.main)::after{content:"›";float:right}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.cal button{padding:0;margin:0;min-height:48px}.cal .now{border:3px solid var(--acc)}.cal b{display:block;line-height:6px}.hours{display:flex;gap:8px;overflow-x:auto}.hours div{min-width:68px;text-align:center;background:var(--card);border-radius:12px;padding:8px}.hours b,.hours small{display:block}.grip{position:absolute;right:0;bottom:0;width:40px;height:40px;background:#c0392b;color:#fff;border-radius:12px 0 8px 0;touch-action:none;font-style:normal;line-height:40px}
 .pic{width:44px;height:44px;object-fit:contain;vertical-align:middle;margin-right:8px}#plan{background-color:#dcebc2!important}
+h2{border-left:8px solid var(--sec,#2c6a3f);padding-left:10px;font-size:26px}h3{margin:22px 0 4px}header{border-bottom:4px solid var(--sec,#2c6a3f)}nav .on{border-color:var(--sec)}.item{border-left:6px solid var(--sec,#2c6a3f)}
+html[data-theme=light]{--bg:#F7F3E9;--card:#FFFDF7;--ink:#202B22;--acc:#244D37;--soft:#DFEADB;--line:#D4DCCE;--on:#fff;--wb:#F6E2CB;--wt:#663613}
+html[data-theme=dark]{--bg:#16221A;--card:#202D24;--ink:#F7F3E9;--acc:#B9DDBE;--soft:#324C3A;--line:#435548;--on:#152718;--wb:#493021;--wt:#FFD6AD}html[data-theme=dark] .main{color:var(--on)!important}html[data-theme=light] .main{color:#fff!important}
+button{font-size:18px}.main{min-height:50px}.item>b{font-size:22px;display:block}.item div,.item small{font-size:16px}.item button,button.small{min-height:42px;font-size:16px;font-weight:600}
+nav button:nth-child(3){transform:translateY(-12px);background:var(--card);border:2px solid var(--sec);border-radius:20px;box-shadow:0 3px 10px #0003}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.wg{background:var(--card);border:1px solid var(--line);border-left:8px solid var(--c);border-radius:18px;padding:12px;margin:10px 0}.grid .wg{margin:0}.wg b{display:block;font-size:22px}.wg small{display:block;font-size:15px;opacity:.85}.wg img{width:56px;height:56px;object-fit:contain}.wg .chips button{flex:1 1 45%}
+.tile{display:block;text-align:center;border-left:8px solid var(--c);min-height:110px;margin:0}.tile span{display:block;font-size:40px}
+.gd{position:fixed;inset:0;background:#000a;z-index:99;display:flex;align-items:center;padding:16px}.gc{background:var(--card);color:var(--ink);border-radius:24px;padding:20px;text-align:center;max-width:460px;margin:auto}.gc img{width:120px;height:120px;object-fit:contain}
+.pk{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.pk button{display:flex;align-items:center;gap:6px;text-align:left;font-size:16px;min-height:56px;margin:0}.pk img{width:44px;height:40px;object-fit:contain;flex:none}.mode{display:flex;gap:8px;margin:8px 0}
+.fs{position:fixed!important;inset:0;z-index:60;background:var(--bg);overflow:auto;max-width:none!important;margin:0!important;padding:8px!important}.fs #plan{height:62vh!important}nav{z-index:5}.banner{height:150px}
+.fs{display:flex!important;flex-direction:column}.fs>*{order:1}.fs .fsb{order:-2}.fs #plan{order:-1;flex:none}.fs .hint{display:none}
 </style></head><body>
-<header><h1>Заметки Садовода</h1></header>
-<main id="m"></main><nav id="n"></nav><script src="app.js"></script><script src="ext.js"></script></body></html>
+<header><h1>Заметки Садовода</h1><button aria-label="Настройки" onclick="go('prefs')">⚙️</button></header>
+<main id="m"></main><nav id="n"></nav><script src="images.js"></script><script src="app.js"></script><script src="ext.js"></script></body></html>

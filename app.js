@@ -13,7 +13,7 @@ const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleD
 const ru=d=>d?d.split('-').reverse().join('.'):'';
 const db=new Promise((ok,no)=>{const r=indexedDB.open('garden',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const req=async(mode,fn)=>{const t=(await db).transaction('s',mode),r=fn(t.objectStore('s'));return new Promise((ok,no)=>{t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})};
-const save=()=>req('readwrite',s=>s.put(D,'d')).catch(()=>alert('Не удалось сохранить. Проверьте свободное место в телефоне.'));
+let save=()=>req('readwrite',s=>s.put(D,'d')).catch(()=>alert('Не удалось сохранить. Проверьте свободное место в телефоне.'));
 const list=k=>D.items[k]||(D.items[k]=[]);
 function go(t){tab=t;cur=null;draw();scrollTo(0,0)}
 function nav(){
