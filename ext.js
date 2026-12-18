@@ -109,7 +109,7 @@ function clean(n){
    for(const d of arr(x.diary||[])){img(d.p);if(typeof d.d!='string')bad()}}}
  for(const a of Object.values(obj(n.map||{})))for(const o of arr(a)){id(o.id);str(o);if(!Object.hasOwn(KIND,o.k))bad();[o.x,o.y,o.w,o.h].forEach(num);['rot','sk'].forEach(k=>k in o&&num(o[k]));
   for(const l of arr(o.log||[]))if(typeof l.d!='string'||typeof l.a!='string')bad()}
- if(n.geo)arr(n.geo).forEach(num);delete n.wx;
+ if(n.geo)arr(n.geo).forEach(num);delete n.wx;delete n.hist;
  for(const a of Object.values(obj(n.lines||{})))for(const l of arr(a)){id(l.id);if(!Object.hasOwn(PEN,l.k))bad();arr(l.pts).forEach(p=>arr(p).forEach(num))}
  return n}
 async function restore(el){try{const n=clean(JSON.parse(await el.files[0].text()));
@@ -253,7 +253,7 @@ const pf=draw;draw=()=>{
  if(tab=='prefs'){nav();dirty=false;$('m').dataset.tab=tab;$('m').style.zoom=D.zoom||1;return prefs()}
  pf();$('m').style.zoom=D.zoom||(D.big?1.2:1);
  if(!D.seen&&!window.gOpen)guide(0)};
-const sel3=(k,opts)=>`<div class="row">${opts.map(([v,n])=>`<button class="${(D[k]||'')==v?'main':''}" onclick="D['${k}']=${JSON.stringify(v)};save();draw()">${n}</button>`).join('')}</div>`;
+const sel3=(k,opts)=>`<div class="row">${opts.map(([v,n])=>`<button class="${(D[k]||'')==v?'main':''}" onclick="D['${k}']=${typeof v=='number'?v:"'"+v+"'"};save();draw()">${n}</button>`).join('')}</div>`;
 async function prefs(){const sn=(await req('readonly',s=>s.get('snaps')))||[];
  $('m').innerHTML=`<h2>Настройки</h2><p class="hint">${HINT.prefs}</p>
  <h3>Вид</h3><label>Тема</label>${sel3('theme',[['','Как в телефоне'],['light','Светлая'],['dark','Тёмная']])}
@@ -281,16 +281,6 @@ const ac=()=>{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();
 const setVol=()=>{if(MG)MG.gain.value=(D.vol||.5)*.5};
 function blip(){if(!D.sfx)return;const c=ac(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(660,c.currentTime);o.frequency.exponentialRampToValueAtTime(520,c.currentTime+.12);g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.18,c.currentTime+.01);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.18);o.connect(g);g.connect(MG);o.start();o.stop(c.currentTime+.2)}
 addEventListener('click',e=>{if(e.target.closest('button,.btn,summary,.wg'))blip();if(D.music&&!mt)startMusic()});
-function startMusic(){const c=ac(),conv=c.createConvolver(),len=c.sampleRate*3,buf=c.createBuffer(2,len,c.sampleRate);
- for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
- conv.buffer=buf;const wet=c.createGain();wet.gain.value=.6;conv.connect(wet);wet.connect(MG);const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;lp.connect(MG);lp.connect(conv);
- const SC=[0,2,4,7,9,12,14,16,19,21],ROOTS=[130.8,110,98,116.5];let root=ROOTS[0],last=0;
- const note=(f,t,dur,v)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+dur*.3);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(lp);o.start(t);o.stop(t+dur+.1)};
- const pad=()=>{[1,1.5,2].forEach(m=>note(root*m,c.currentTime,9,.05));root=ROOTS[Math.random()*ROOTS.length|0]};
- const next=()=>{if(!D.music){mt=0;return}
-  if(!document.hidden){if(Date.now()-last>20000){pad();last=Date.now()}const f=root*2*Math.pow(2,SC[Math.random()*SC.length|0]/12);note(f,c.currentTime,4+Math.random()*3,.07+Math.random()*.04);if(Math.random()<.3)note(f*1.5,c.currentTime+.4,3,.03)}
-  mt=setTimeout(next,1800+Math.random()*3500)};
- mt=1;next()}
 function toggleMusic(){D.music=!D.music;save();if(D.music){mt=0;startMusic()}draw()}
 
 // ===== этап 2а: картинки и редактор =====
@@ -314,5 +304,100 @@ const picker=()=>`<button class="main" onclick="showP=!showP;draw()">${showP?'�
 const ao=addObj;addObj=k=>{showP=false;ao(k)};
 
 // все картинки лежат в images.js: подставляем их вместо имён файлов
-(()=>{const fix=n=>{if(n.nodeType!=1)return;for(const i of [n,...n.querySelectorAll('img,image')]){const a=i.localName=='image'?'href':'src',v=i.getAttribute(a);if(v&&IMGS[v])i.setAttribute(a,IMGS[v])}};
+(()=>{const rw=s=>typeof s=='string'?s.replace(/(src|href)="(\w+\.webp)"/g,(m,k,n)=>IMGS[n]?k+'="'+IMGS[n]+'"':m):s;
+ for(const p of ['innerHTML','outerHTML']){const d=Object.getOwnPropertyDescriptor(Element.prototype,p);Object.defineProperty(Element.prototype,p,{...d,set(v){d.set.call(this,rw(v))}})}
+ const ia=Element.prototype.insertAdjacentHTML;Element.prototype.insertAdjacentHTML=function(p,h){return ia.call(this,p,rw(h))};
+ const fix=n=>{if(n.nodeType!=1)return;for(const i of [n,...n.querySelectorAll('img,image')]){const a=i.localName=='image'?'href':'src',v=i.getAttribute(a);if(v&&IMGS[v])i.setAttribute(a,IMGS[v])}};
  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(fix))).observe(document,{childList:true,subtree:true});fix(document.documentElement)})();
+
+// ===== этап 2б =====
+// музыка: мажорная пентатоника, ровный ритм, без реверберации (не нагружает телефон)
+function startMusic(){const c=ac(),lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;lp.connect(MG);
+ const hz=s=>261.63*Math.pow(2,s/12),CH=[[0,4,7],[5,9,12],[7,11,14],[9,12,16]],PENT=[0,2,4,7,9],STEP=.46;
+ const note=(f,t,d,v,type)=>{const o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(lp);o.start(t);o.stop(t+d+.05)};
+ let t=c.currentTime+.2,beat=0,ch=CH[0];
+ mt=setInterval(()=>{if(!D.music){clearInterval(mt);mt=0;return}
+  if(t<c.currentTime)t=c.currentTime+.05;
+  while(t<c.currentTime+1.2){
+   if(!document.hidden){
+    if(beat%8==0){let n;do{n=CH[Math.random()*4|0]}while(n==ch);ch=n;ch.forEach(s=>note(hz(s-12),t,3.4,.035,'triangle'))}
+    if(Math.random()<.55){const s=(Math.random()<.6?ch[Math.random()*3|0]:PENT[Math.random()*5|0])+12*(Math.random()<.7?0:1),f=hz(s);note(f,t,1,.07);note(f*2,t,.5,.02)}
+    if(beat%8==4&&Math.random()<.4)note(hz(ch[2]+24),t,.7,.025)}
+   t+=STEP;beat++}},250)}
+// погода
+const MONTHS=['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
+const wd=t=>new Date(t+'T12:00').toLocaleDateString('ru',{weekday:'short',day:'numeric'});
+forecast=async()=>{const g=D.geo||[59.83,30.3];try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g[0]}&longitude=${g[1]}&current=weather_code,temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m&hourly=temperature_2m,precipitation_probability,relative_humidity_2m&daily=weather_code,temperature_2m_min,temperature_2m_max,precipitation_sum,wind_gusts_10m_max,uv_index_max&wind_speed_unit=ms&timezone=auto&forecast_days=7`);
+ if(!r.ok)throw 0;D.wx=await r.json();D.wx.at=new Date().toLocaleString('ru');save();show()}catch{if(!D.wx&&$('w'))$('w').textContent='Нет связи. Попробуйте позже.'}};
+function showWx(){const w=D.wx;if(!w||!$('w'))return;const d=w.daily,h=w.hourly,c=w.current,R=Math.round;
+ const now=c.time.slice(0,13),s=Math.max(0,h.time.findIndex(t=>t.startsWith(now)));
+ $('w').innerHTML=`<div class="item">${wi(sky(c.weather_code),88)}<b style="font-size:36px">${R(c.temperature_2m)}°</b><div>${c.apparent_temperature!=null?'Ощущается как '+R(c.apparent_temperature)+'°, ':''}влажность ${c.relative_humidity_2m}%, ветер ${R(c.wind_speed_10m)} м/с</div><small>Обновлено ${esc(w.at)}</small></div>
+ ${frost().length?`<p class="warn">${wi('frost',40)}Возможны заморозки: ${frost().map(ru).join(', ')}</p>`:''}
+ <details class="item"><summary><b>🕒 По часам</b></summary><div class="hours">${h.time.slice(s,s+24).map((t,j)=>`<div>${t.slice(11,16)}<b>${R(h.temperature_2m[s+j])}°</b><small>💧${h.precipitation_probability[s+j]}%</small></div>`).join('')}</div></details>
+ <details class="item"><summary><b>📅 Неделя</b></summary>${d.time.map((t,j)=>`<div>${wi(sky(d.weather_code?d.weather_code[j]:0),40)}<b>${wd(t)}</b>: днём ${R(d.temperature_2m_max[j])}°, ночью ${R(d.temperature_2m_min[j])}°, осадки ${d.precipitation_sum[j]} мм, порывы ${R(d.wind_gusts_10m_max[j])} м/с</div>`).join('')}</details>`}
+show=showWx;
+weather=()=>{$('m').innerHTML=`<h2>Погода на даче</h2><p>${D.geo?'Ваш участок':'Юг Петербурга (место не задано)'}</p><div id="w">Загружаю…</div><button class="main" onclick="advice()">🧭 Составить прогноз для участка</button><div id="adv"></div>
+ <div class="wg" style="--c:#4f9a7a" onclick="go('obs')"><small>🐦 Дневник природы</small><b>Записать наблюдение</b><small>${esc((list('obs')[0]||{}).title||'птицы, первый снег, всходы…')}</small></div>
+ <details class="item"><summary><b>📈 Прошлые годы</b></summary><div id="hist">Загружаю…</div></details>
+ <button onclick="locate()">📍 Я сейчас на даче</button><button onclick="forecast()">🔄 Обновить</button>`;show();forecast();histShow()};
+function advice(){const w=D.wx;if(!w)return alert('Сначала дождитесь загрузки погоды');
+ const d=w.daily,i=Math.max(0,d.time.indexOf(day())),n=Math.min(3,d.time.length-i),R=Math.round,sl=a=>a.slice(i,i+n),mx=sl(d.temperature_2m_max),mn=sl(d.temperature_2m_min),pr=sl(d.precipitation_sum),gu=sl(d.wind_gusts_10m_max),uv=sl(d.uv_index_max);
+ const h=w.hourly,rh=h.relative_humidity_2m?d.time.map(t=>{const v=h.relative_humidity_2m.filter((_,k)=>h.time[k].startsWith(t));return v.length?v.reduce((a,b)=>a+b)/v.length:null}):[],hv=sl(rh).filter(v=>v!=null),ah=hv.length?hv.reduce((a,b)=>a+b)/hv.length:null;
+ const M=new Date().getMonth(),grow=M>=3&&M<=8,winter=M>=10||M<=1,rain=pr.reduce((a,b)=>a+b,0),lo=Math.min(...mn),hi=Math.max(...mx),wind=Math.max(...gu),avg=(hi+lo)/2,ex=[],td=[],rd=[];
+ ex.push(`Днём от ${R(Math.min(...mx))}° до ${R(hi)}°, ночью от ${R(lo)}° до ${R(Math.max(...mn))}°.`);
+ ex.push(rain<1?'Осадков почти не будет.':`Осадки: около ${rain.toFixed(1)} мм за ${n} дн.`);
+ if(wind>=8)ex.push(`Порывы ветра до ${R(wind)} м/с.`);
+ if(ah!=null)ex.push(`Влажность воздуха в среднем ${R(ah)}%.`);
+ if(lo<=0)td.push('❄️ Ночью мороз ниже 0°: вечером укройте рассаду, огурцы и цветы нетканым материалом, в теплице закройте форточки. Землю лучше слегка полить заранее: она дольше держит тепло.');
+ else if(lo<=2)td.push('🌡️ Возможен заморозок у земли: на ночь укройте рассаду и нежные растения.');
+ else if(grow&&lo<=7)td.push('🌙 Ночи прохладные: томаты, перец и огурцы на ночь укройте или закройте теплицу.');
+ if(hi>=30)td.push('🔥 Сильная жара: притените рассаду, замульчируйте землю, поливайте вечером тёплой водой и проветривайте теплицу с утра.');
+ else if(hi>=25)td.push('☀️ Жарко: открывайте теплицу утром, поливайте вечером под корень.');
+ if(rain>=10)td.push('🌧️ Ожидаются обильные осадки: полив не нужен, не ходите по размокшим грядкам, проверьте, не стоит ли вода в теплице и на клубнике.');
+ else if(grow&&rain<2&&hi>=18)td.push('💧 Дождей нет, а тепло: польте грядки под корень утром или вечером, потом замульчируйте.');
+ if(wind>=12)td.push('💨 Сильный ветер: закройте форточки теплицы, подвяжите высокие растения, уберите лёгкие укрытия.');
+ if(grow&&ah!=null&&ah>=80&&avg>=10&&avg<=25)td.push('🍄 Сыро и не жарко — риск грибковых болезней (фитофтора, мучнистая роса): проветривайте, не мочите листья, осмотрите томаты и огурцы.');
+ if(grow&&Math.max(...uv)>=6)td.push('😎 Яркое солнце (УФ '+R(Math.max(...uv))+'): молодую рассаду в полдень притените.');
+ if(winter&&lo<=-15)td.push('🥶 Сильные морозы: проверьте укрытия роз, винограда и молодых деревьев.');
+ if(winter&&hi>0&&lo<-3)td.push('🌨️ Оттепели чередуются с морозами: стряхивайте мокрый снег с хвойных и кустов, подзимние посевы не трогайте.');
+ if(winter&&rain>=3&&lo<0)td.push('⛄ Будет снег: на укрытые грядки и кусты он полезен, не сгребайте его; с теплицы сбрасывайте тяжёлый снег.');
+ if(!td.length)td.push('✅ Особых мер не требуется. Продолжайте обычный уход.');
+ const a=d.temperature_2m_max,j0=i;
+ for(let j=j0+1;j<d.time.length;j++){const df=a[j]-a[j0];if(df<=-8){rd.push(`📉 Похолодание около ${wd(d.time[j])}: днём на ${R(-df)}° холоднее, чем сегодня.`);break}if(df>=8){rd.push(`📈 Потепление около ${wd(d.time[j])}: днём на ${R(df)}° теплее, чем сегодня.`);break}}
+ const wet=d.time.filter((t,j)=>j>=i&&d.precipitation_sum[j]>=5);if(wet.length)rd.push('🌧️ Заметные осадки: '+wet.map(wd).join(', ')+'.');
+ if(frost().length)rd.push('❄️ Заморозки на неделе: '+frost().map(wd).join(', ')+'.');
+ if(Math.max(...d.temperature_2m_max.slice(i).map((x,j)=>x-d.temperature_2m_min[i+j]))>=15)rd.push('↕️ Большие перепады между днём и ночью: рассаду выносите и закаляйте постепенно.');
+ rd.push('📅 В '+MONTHS[M]+' обычно: '+SEASON[M]);
+ $('adv').innerHTML=[['🔮 Чего ожидать',ex],['🛠️ Что сделать',td],['⚠️ К чему быть готовым',rd]].map(([t,l])=>`<div class="item"><b>${t}</b>${l.map(x=>`<div>• ${x}</div>`).join('')}</div>`).join('')+'<small>Подсказки составлены по правилам из данных прогноза. Это ориентир, а не гарантия.</small>';
+ $('adv').scrollIntoView({behavior:'smooth'})}
+async function loadHist(){const g=D.geo||[59.83,30.3],key=g.join(',');if(D.hist&&D.hist.key==key&&Date.now()-D.hist.t<30*864e5)return;
+ const y0=new Date().getFullYear(),out={};
+ try{await Promise.all([1,2,3,4,5].map(async k=>{const y=y0-k,r=await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${g[0]}&longitude=${g[1]}&start_date=${y}-01-01&end_date=${y}-12-31&daily=temperature_2m_min,temperature_2m_max,precipitation_sum&timezone=auto`);if(!r.ok)throw 0;
+  const d=(await r.json()).daily;let sp='',fa='';d.time.forEach((t,i)=>{if(d.temperature_2m_min[i]!=null&&d.temperature_2m_min[i]<=0){if(t.slice(5)<'08-01')sp=t;else if(!fa)fa=t}});
+  const ix=d.time.findIndex(t=>t.slice(5)==day().slice(5)),a=Math.max(0,ix-3),b=ix+4,m=x=>x.slice(a,b).reduce((p,q)=>p+q,0);
+  out[y]={sp,fa,mx:R1(m(d.temperature_2m_max)/(b-a)),mn:R1(m(d.temperature_2m_min)/(b-a)),pr:R1(m(d.precipitation_sum))}}));
+  D.hist={key,t:Date.now(),y:out};save();histShow()}catch{if($('hist')&&!D.hist)$('hist').textContent='Нет связи, история появится при подключении.'}}
+const R1=v=>Math.round(v*10)/10;
+function histShow(){const el=$('hist');if(!el)return;if(!D.hist){el.textContent='Загружаю…';loadHist();return}
+ el.innerHTML='<small>Эта неделя в прошлые годы и даты заморозков. Данные Open-Meteo.</small>'+Object.entries(D.hist.y).sort((a,b)=>b[0]-a[0]).map(([y,v])=>`<div class="item"><b>${y}</b><div>В эти дни: днём ${v.mx}°, ночью ${v.mn}°, осадки ${v.pr} мм</div><div>Последний весенний заморозок: ${v.sp?ru(v.sp):'—'}</div><div>Первый осенний: ${v.fa?ru(v.fa):'—'}</div></div>`).join('');loadHist()}
+// дневник природы
+const OBS=[['Синица','tit'],['Снегирь','bullfinch'],['Скворец','starling'],['Ласточка','swallow'],['Журавли','cranes'],['Первый снег','snow'],['Всходы','sprouts'],['Цветёт яблоня','bloom'],['Оттепель','thaw'],['Иней','frost'],['Радуга','rainbow'],['Грибы','mushrooms']];
+S.obs={icon:'🐦',name:'Наблюдения',add:'наблюдение',f:[['title','Что заметили'],['date','Когда','date'],['text','Заметка','area']]};
+Object.assign(SEC,{obs:'#4f9a7a',news:'#b05a7a'});HINT.obs='Птицы, погода и приметы: нажмите картинку, и запись появится с сегодняшней датой.';HINT.news='Свежие материалы с сайта ogorod.ru. Показаны только заголовки, текст читайте на сайте.';
+MENU.push(['obs','🐦','Природа'],['news','📰','Новости']);
+function obsScreen(){const a=list('obs').slice().sort((x,y)=>(y.date||'').localeCompare(x.date||''));
+ $('m').innerHTML=`<p class="hint">${HINT.obs}</p><h2>Дневник природы</h2><input id="on" placeholder="Заметка к записи (необязательно)"><div class="pk">${OBS.map(([n,k])=>`<button onclick="obsAdd('${k}')"><img src="b_${k}.webp" alt="">${n}</button>`).join('')}<button onclick="obsAdd('')">✍️ Своя запись</button></div><h3>Записи</h3>${a.map(x=>{const o=OBS.find(q=>q[0]==x.title);return `<div class="item">${o?`<img class="pic" src="b_${o[1]}.webp" alt="">`:''}<b>${ru(x.date)} · ${esc(x.title)}</b>${x.text?`<div>${esc(x.text)}</div>`:''}<button onclick="edit('${esc(x.id)}')">✏️ Изменить</button></div>`}).join('')||'<p>Записей пока нет.</p>'}`}
+function obsAdd(k){const o=OBS.find(q=>q[1]==k),t=$('on').value.trim();if(!o&&!t)return alert('Напишите заметку');list('obs').unshift({id:newId(),title:o?o[0]:'Заметка о погоде',date:day(),text:t});save();draw()}
+// новости
+let NEWS=null,newsTried=false;
+async function loadNews(){newsTried=true;try{const r=await fetch('news.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();NEWS=(j.items||[]).filter(x=>typeof x.title=='string'&&/^https:\/\/(www\.)?(ogorod\.ru|gazetasadovod\.ru)\//.test(x.url)).slice(0,15)}catch{NEWS=null}}
+function newsScreen(){$('m').innerHTML=`<p class="hint">${HINT.news}</p><h2>Новости</h2>${(NEWS||[]).map(x=>`<a class="item nw" target="_blank" rel="noopener" href="${esc(x.url)}"><small>${ru(x.date)} · ${esc(x.source||'')}</small><b>${esc(x.title)}</b></a>`).join('')||'<p>Новости пока не загрузились. Они появятся, когда будет интернет.</p>'}<a class="btn" target="_blank" rel="noopener" href="https://www.ogorod.ru/">Открыть ogorod.ru</a><a class="btn" target="_blank" rel="noopener" href="https://gazetasadovod.ru/">Открыть gazetasadovod.ru</a>`}
+const d8=draw;draw=()=>{
+ if(tab=='obs'||tab=='news'){document.documentElement.style.setProperty('--sec',SEC[tab]);document.documentElement.dataset.theme=D.theme||'';nav();dirty=false;$('m').dataset.tab=tab;$('m').style.zoom=D.zoom||1;$('m').classList.remove('fs');
+  if(tab=='obs')obsScreen();else{newsScreen();if(!newsTried)loadNews().then(()=>tab=='news'&&draw())}return}
+ d8();
+ if(tab=='today'){if(!newsTried)loadNews().then(()=>tab=='today'&&draw());const x=NEWS&&NEWS[0],g=$('m').querySelector('.grid');
+  const w=x?`<a class="wg full nw" style="--c:${SEC.news}" target="_blank" rel="noopener" href="${esc(x.url)}"><small>📰 Новость · ${ru(x.date)}</small><b>${esc(x.title)}</b></a><button class="small" onclick="go('news')">Все новости →</button>`:`<div class="wg full" style="--c:${SEC.news}" onclick="go('news')"><small>📰 Новости</small><b>Открыть новости</b></div>`;
+  if(g)g.insertAdjacentHTML('beforebegin',w)}};
+
+HINT.weather='Погода на 7 дней, советы для участка, дневник природы и прошлые годы.';
