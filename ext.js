@@ -401,3 +401,27 @@ const d8=draw;draw=()=>{
   if(g)g.insertAdjacentHTML('beforebegin',w)}};
 
 HINT.weather='Погода на 7 дней, советы для участка, дневник природы и прошлые годы.';
+
+// ===== ИИ-помощник =====
+Object.assign(SEC,{ai:'#7a5ab8'});HINT.ai='Спросите про уход за растениями, погоду и дела. Ответы дают сторонний ИИ, проверяйте важное.';
+MENU.push(['ai','🤖','Помощник']);
+let chat=[];
+const aiCtx=()=>{if(D.aiCtx===false)return '';const w=D.wx,i=w?w.daily.time.indexOf(day()):-1,p=[];
+ p.push('Дата: '+day());
+ if(w&&i>=0)p.push(`Погода сегодня: днём ${Math.round(w.daily.temperature_2m_max[i])}°, ночью ${Math.round(w.daily.temperature_2m_min[i])}°, осадки ${w.daily.precipitation_sum[i]} мм, порывы ${Math.round(w.daily.wind_gusts_10m_max[i])} м/с`+(frost().length?'; заморозки: '+frost().join(', '):''));
+ const t=list('tasks').filter(x=>!x.done&&x.date&&x.date<=day()).slice(0,5).map(x=>x.title);if(t.length)p.push('Дела на сегодня: '+t.join(', '));
+ const pl=list('plants').filter(x=>yearOf(x)==new Date().getFullYear()).slice(0,12).map(x=>x.title);if(pl.length)p.push('Растения в этом году: '+pl.join(', '));
+ return p.join('\n')};
+function aiScreen(){const ok=/^https:\/\//.test(D.aiUrl||'');
+ $('m').innerHTML=`<p class="hint">${HINT.ai}</p><h2>Помощник</h2>${ok?'':'<p class="warn">Помощник не подключён. Откройте ⚙️ Настройки → «Помощник» и вставьте ссылку.</p>'}
+ <div id="chat">${chat.map(c=>`<div class="item ${c.r}"><small>${c.r=='u'?'Вы':'Помощник'}</small><div>${esc(c.t).replace(/\n/g,'<br>')}</div></div>`).join('')}</div>
+ <textarea id="aq" placeholder="Например: чем подкормить рассаду томатов?"></textarea><button class="main" id="ab" onclick="aiAsk()">Спросить</button>
+ <div class="chips">${['Что делать на участке сегодня?','К чему готовиться на этой неделе?','Когда сеять томаты на рассаду?'].map(q=>`<button class="small" onclick="$('aq').value='${q}';aiAsk()">${q}</button>`).join('')}</div>
+ <small>Помощник видит только то, что отправляется в вопросе: погоду, дела на сегодня и названия растений. Это можно отключить в настройках.</small>`}
+async function aiAsk(){const q=$('aq').value.trim();if(!q)return;if(!/^https:\/\//.test(D.aiUrl||''))return alert('Сначала вставьте ссылку помощника в настройках');
+ chat.push({r:'u',t:q});chat.push({r:'a',t:'Думаю…'});aiScreen();const b=$('ab');b.disabled=true;
+ const ac=new AbortController(),to=setTimeout(()=>ac.abort(),25000);let a;
+ try{const r=await fetch(D.aiUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,ctx:aiCtx()}),signal:ac.signal});const j=await r.json();a=j.a||'Не удалось получить ответ. Попробуйте позже.'}catch{a='Нет связи или помощник сейчас недоступен.'}
+ clearTimeout(to);chat[chat.length-1].t=a;if(tab=='ai')aiScreen()}
+const d9=draw;draw=()=>{if(tab=='ai'){document.documentElement.style.setProperty('--sec',SEC.ai);document.documentElement.dataset.theme=D.theme||'';nav();dirty=false;$('m').dataset.tab=tab;$('m').style.zoom=D.zoom||1;$('m').classList.remove('fs');aiScreen();return}d9()};
+const pr0=prefs;prefs=async()=>{await pr0();$('m').insertAdjacentHTML('beforeend',`<h3>Помощник</h3><p class="hint">Вставьте ссылку на ваш Cloudflare Worker (начинается с https://).</p><input id="au" placeholder="https://…workers.dev" value="${esc(D.aiUrl||'')}" onchange="D.aiUrl=this.value.trim();save()"><button onclick="D.aiCtx=D.aiCtx===false;save();draw()">${D.aiCtx!==false?'✅':'⬜'} Отправлять погоду, дела и названия растений вместе с вопросом</button>`)};
