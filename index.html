@@ -51,6 +51,18 @@ nav button:nth-child(3){transform:translateY(-12px);background:var(--card);borde
 .fs{display:flex!important;flex-direction:column}.fs>*{order:1}.fs .fsb{order:-2}.fs #plan{order:-1;flex:none}.fs .hint{display:none}
 a.nw{display:block;color:inherit;text-decoration:none}a.item small{display:block}
 .hint:empty{display:none}.nw b{font-size:19px}
+html[data-fw=thin] body{font-weight:400}html[data-fw=thin] button,html[data-fw=thin] .btn,html[data-fw=thin] summary{font-weight:500}html[data-fw=thin] b,html[data-fw=thin] strong,html[data-fw=thin] h1,html[data-fw=thin] h2,html[data-fw=thin] h3,html[data-fw=thin] label{font-weight:600}
+html[data-fw=bold] body{font-weight:600}html[data-fw=bold] button,html[data-fw=bold] .btn,html[data-fw=bold] summary,html[data-fw=bold] b,html[data-fw=bold] strong,html[data-fw=bold] h1,html[data-fw=bold] h2,html[data-fw=bold] h3,html[data-fw=bold] label{font-weight:800}
+
+.wrapb{flex-wrap:wrap}.wrapb button{flex:1 1 45%}.greet{margin:0 0 -6px;font-size:18px;opacity:.85}.net{background:var(--wb);color:var(--wt);border-radius:12px;padding:4px 10px;font-size:15px;font-weight:700}
+.toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;z-index:90;max-width:90%;text-align:center}
+.item button,button.small{min-height:48px}
+html[data-calm] *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+html[data-contrast=high]{--bg:#fff;--card:#fff;--ink:#000;--line:#000;--acc:#0b3d1e;--soft:#d6ecd6;--on:#fff}
+html[data-contrast=high] button,html[data-contrast=high] .btn,html[data-contrast=high] input,html[data-contrast=high] select,html[data-contrast=high] textarea,html[data-contrast=high] .item,html[data-contrast=high] .wg{border:2px solid #000}
+@media(prefers-color-scheme:dark){html[data-contrast=high]:not([data-theme=light]){--bg:#000;--card:#000;--ink:#fff;--line:#fff;--acc:#9fe6a8;--soft:#1d3a22;--on:#000}html[data-contrast=high]:not([data-theme=light]) button,html[data-contrast=high]:not([data-theme=light]) .item,html[data-contrast=high]:not([data-theme=light]) .wg{border-color:#fff}}
+html[data-contrast=high][data-theme=dark]{--bg:#000;--card:#000;--ink:#fff;--line:#fff;--acc:#9fe6a8;--soft:#1d3a22;--on:#000}html[data-contrast=high][data-theme=dark] button,html[data-contrast=high][data-theme=dark] .item,html[data-contrast=high][data-theme=dark] .wg{border-color:#fff}
 </style></head><body>
-<header><h1>Заметки Садовода</h1><button aria-label="Настройки" onclick="go('prefs')">⚙️</button></header>
+<header><h1>Заметки Садовода</h1><span id="net" class="net" hidden>📴 Нет сети</span><button aria-label="Настройки" onclick="go('prefs')">⚙️</button></header>
 <main id="m"></main><nav id="n"></nav><script src="images.js"></script><script src="app.js"></script><script src="ext.js"></script></body></html>

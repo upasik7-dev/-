@@ -1,8 +1,9 @@
+let pcat='';
 let Y=new Date().getFullYear(),dirty=false,sel=null,move=false;tab='today';
 const od=draw,oe=edit,os=done,odel=del,oset=settings,orows=rows;
 const yearOf=x=>+(x.date||'').slice(0,4)||x.y||+(x.sown||'').slice(0,4)||new Date().getFullYear();
 let bought=false;
-const inYear=x=>tab=='buy'?!!x.done==bought:!['plants','tasks'].includes(tab)||yearOf(x)==Y;
+const inYear=x=>tab=='buy'?!!x.done==bought:(tab=='plants'&&pcat&&x.cat!=pcat)?false:!['plants','tasks'].includes(tab)||yearOf(x)==Y;
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 history.replaceState({t:'today'},'');
 onpopstate=e=>{dirty=false;tab=e.state?.t||'today';draw()};
@@ -238,12 +239,12 @@ const sh=show;show=()=>{sh();const w=D.wx;if(!w||!$('w'))return;
 const SEC={today:'#2f7d4f',plants:'#3f8f3a',map:'#b07a3a',buy:'#c0583a',set:'#6a5acd',tasks:'#2d7fa8',cal:'#2d7fa8',notes:'#a8872d',beds:'#8a5a3a',stock:'#7a6a55',harvest:'#d28a1e',weather:'#3a86b8',cat:'#4f9a7a',prefs:'#6b6b6b'};
 HINT.today='';HINT.set='Все разделы приложения. Настройки спрятаны за шестерёнкой ⚙️ вверху справа.';HINT.prefs='Тема, размер текста, звук, гид и сохранность записей.';HINT.cal='Дела по дням месяца.';HINT.harvest='Что и сколько собрали, чтобы сравнивать годы.';
 today=()=>{const t=list('tasks').filter(x=>!x.done&&x.date&&x.date<=day()),w=D.wx,i=w?w.daily.time.indexOf(day()):-1,note=list('notes')[0],next=list('tasks').filter(x=>!x.done&&x.date>day()).sort((a,b)=>a.date.localeCompare(b.date))[0],stale=!D.backup||Date.now()-D.backup>30*864e5;
- $('m').innerHTML=`<h2>${new Date().toLocaleDateString('ru',{weekday:'long',day:'numeric',month:'long'})}</h2>
+ $('m').innerHTML=`<p class="greet">${greet()}</p><h2>${new Date().toLocaleDateString('ru',{weekday:'long',day:'numeric',month:'long'})}</h2>
  ${stale&&Object.values(D.items).some(a=>a.length)?'<div class="warn">Пора сохранить копию записей.<button onclick="backup();draw()">💾 Сохранить копию</button></div>':''}
  <div class="grid"><div class="wg" style="--c:${SEC.weather}" onclick="go('weather')">${w?wi(sky(w.current.weather_code),56)+`<b>${Math.round(w.current.temperature_2m)}°</b><small>${i>=0?'ночью '+Math.round(w.daily.temperature_2m_min[i])+'°':''}</small>`:'<small>🌤️ Погода<br>нажмите, чтобы загрузить</small>'}</div>
  <div class="wg" style="--c:${SEC.cal}" onclick="go('cal')"><small>🗓️ Ближайшее</small><b>${next?esc(next.title):'Дел нет'}</b><small>${next?ru(next.date):''}</small></div></div>
  <div class="wg full" style="--c:${SEC.tasks}"><small>✅ Сегодня</small>${t.slice(0,4).map(x=>`<button onclick="finish('${x.id}')">⬜ ${esc(x.title)}</button>`).join('')||'<p>На сегодня дел нет.</p>'}<button class="small" onclick="go('tasks')">Все дела →</button></div>
- <div class="wg full" style="--c:${SEC.tasks}"><small>⚡ Быстро добавить на сегодня</small><div class="chips">${['💧 Полить','🧪 Подкормить','🌬️ Проветрить','🧺 Собрать урожай','🌿 Прополоть'].map(n=>`<button class="small" onclick="quick('${n}')">${n}</button>`).join('')}</div></div>
+ <div class="wg full" style="--c:${SEC.tasks}"><small>⚡ Быстро добавить на сегодня</small><div class="chips">${[['water','Полить'],['feed','Подкормить'],['vent','Проветрить'],['harvest','Собрать урожай'],['weed','Прополоть'],['cover','Укрыть на ночь']].map(([i,n])=>`<button class="small" onclick="quick('${n}')"><img class="pic" src="a_${i}.webp" alt=""> ${n}</button>`).join('')}</div></div>
  <div class="wg full" style="--c:${SEC.notes}" onclick="go('notes')"><small>📝 Последняя заметка</small><b>${note?esc(note.title):'Заметок пока нет'}</b></div>
  <button class="main" onclick="go('notes');edit()">＋ Записать заметку</button>`};
 const MENU=[['cal','🗓️','Календарь'],['tasks','✅','Дела'],['notes','📝','Заметки'],['beds','🟫','Грядки'],['stock','📦','Запасы'],['harvest','🧺','Урожай'],['weather','🌤️','Погода'],['cat','📚','Справочник']];
@@ -253,12 +254,15 @@ const pf=draw;draw=()=>{
  if(tab=='prefs'){nav();dirty=false;$('m').dataset.tab=tab;$('m').style.zoom=D.zoom||1;return prefs()}
  pf();$('m').style.zoom=D.zoom||(D.big?1.2:1);
  if(!D.seen&&!window.gOpen)guide(0)};
-const sel3=(k,opts)=>`<div class="row">${opts.map(([v,n])=>`<button class="${(D[k]||'')==v?'main':''}" onclick="D['${k}']=${typeof v=='number'?v:"'"+v+"'"};save();draw()">${n}</button>`).join('')}</div>`;
+const sel3=(k,opts)=>`<div class="row wrapb">${opts.map(([v,n])=>`<button class="${(D[k]||'')==v?'main':''}" onclick="D['${k}']=${typeof v=='number'?v:"'"+v+"'"};save();draw()">${n}</button>`).join('')}</div>`;
 async function prefs(){const sn=(await req('readonly',s=>s.get('snaps')))||[];
  $('m').innerHTML=`<h2>Настройки</h2><p class="hint">${HINT.prefs}</p>
  <h3>Вид</h3><label>Тема</label>${sel3('theme',[['','Как в телефоне'],['light','Светлая'],['dark','Тёмная']])}
- <label>Размер текста</label>${sel3('zoom',[[0,'Обычный'],[1.15,'Крупный'],[1.3,'Очень крупный']])}
+ <label>Размер текста</label>${sel3('zoom',[[0,'Обычный'],[1.15,'Крупный'],[1.3,'Очень крупный'],[1.5,'Огромный']])}
+ <label>Толщина шрифта</label>${sel3('fw',[['thin','Тоньше'],['','Обычный'],['bold','Жирнее']])}
+ <button onclick="D.hc=!D.hc;save();draw()">${D.hc?'✅':'⬜'} Высокая контрастность</button><button onclick="D.calm=!D.calm;save();draw()">${D.calm?'✅':'⬜'} Без анимаций</button>
  <h3>Звук</h3><button onclick="D.sfx=!D.sfx;save();draw();blip()">${D.sfx?'✅':'⬜'} Звук нажатий</button><button onclick="toggleMusic()">${D.music?'✅':'⬜'} Спокойная музыка</button>
+ <label>Мелодия</label><div class="chips">${[['','Основная (спокойная)'],...Object.entries(SONGS).map(([k,v])=>[k,v.n])].map(([v,n])=>`<button class="${(D.song||'')==v?'main':''}" onclick="setSong('${v}')">${n}</button>`).join('')}</div>
  <label>Громкость музыки</label><input type="range" min="0.05" max="1" step="0.05" value="${D.vol||.5}" onchange="D.vol=+this.value;save();setVol()">
  <h3>Помощь</h3><button onclick="D.seen=0;guide(0)">📖 Показать гид заново</button>
  <h3>Сохранность записей</h3><p class="hint">Записи лежат в памяти приложения и не стираются при его обновлении. Приложение само хранит несколько внутренних копий. Для надёжности сохраняйте копию в файл.</p>
@@ -369,7 +373,7 @@ function advice(){const w=D.wx;if(!w)return alert('Сначала дождите
  if(Math.max(...d.temperature_2m_max.slice(i).map((x,j)=>x-d.temperature_2m_min[i+j]))>=15)rd.push('↕️ Большие перепады между днём и ночью: рассаду выносите и закаляйте постепенно.');
  rd.push('📅 В '+MONTHS[M]+' обычно: '+SEASON[M]);
  $('adv').innerHTML=[['🔮 Чего ожидать',ex],['🛠️ Что сделать',td],['⚠️ К чему быть готовым',rd]].map(([t,l])=>`<div class="item"><b>${t}</b>${l.map(x=>`<div>• ${x}</div>`).join('')}</div>`).join('')+'<small>Подсказки составлены по правилам из данных прогноза. Это ориентир, а не гарантия.</small>';
- $('adv').scrollIntoView({behavior:'smooth'})}
+ $('adv').scrollIntoView({behavior:D.calm?'auto':'smooth'})}
 async function loadHist(){const g=D.geo||[59.83,30.3],key=g.join(',');if(D.hist&&D.hist.key==key&&Date.now()-D.hist.t<30*864e5)return;
  const y0=new Date().getFullYear(),out={};
  try{await Promise.all([1,2,3,4,5].map(async k=>{const y=y0-k,r=await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${g[0]}&longitude=${g[1]}&start_date=${y}-01-01&end_date=${y}-12-31&daily=temperature_2m_min,temperature_2m_max,precipitation_sum&timezone=auto`);if(!r.ok)throw 0;
@@ -425,3 +429,38 @@ async function aiAsk(){const q=$('aq').value.trim();if(!q)return;if(!/^https:\/\
  clearTimeout(to);chat[chat.length-1].t=a;if(tab=='ai')aiScreen()}
 const d9=draw;draw=()=>{if(tab=='ai'){document.documentElement.style.setProperty('--sec',SEC.ai);document.documentElement.dataset.theme=D.theme||'';nav();dirty=false;$('m').dataset.tab=tab;$('m').style.zoom=D.zoom||1;$('m').classList.remove('fs');aiScreen();return}d9()};
 const pr0=prefs;prefs=async()=>{await pr0();$('m').insertAdjacentHTML('beforeend',`<h3>Помощник</h3><p class="hint">Вставьте ссылку на ваш Cloudflare Worker (начинается с https://).</p><input id="au" placeholder="https://…workers.dev" value="${esc(D.aiUrl||'')}" onchange="D.aiUrl=this.value.trim();save()"><button onclick="D.aiCtx=D.aiCtx===false;save();draw()">${D.aiCtx!==false?'✅':'⬜'} Отправлять погоду, дела и названия растений вместе с вопросом</button>`)};
+
+// толщина шрифта и готовая ссылка помощника
+const AI_URL='https://sadovod.upasik7.workers.dev';
+const d10=draw;draw=()=>{document.documentElement.dataset.fw=D.fw||'';if(!D.aiUrl)D.aiUrl=AI_URL;d10()};
+
+// ===== проверка ТЗ: безопасные добавления =====
+const greet=()=>{const h=new Date().getHours();return h<5?'Доброй ночи!':h<12?'Доброе утро!':h<18?'Добрый день!':'Добрый вечер!'};
+function toast(t){document.querySelector('.toast')?.remove();document.body.insertAdjacentHTML('beforeend',`<div class="toast">${esc(t)}</div>`);setTimeout(()=>document.querySelector('.toast')?.remove(),2200)}
+quick=n=>{if(list('tasks').some(x=>x.title==n&&x.date==day()&&!x.done)){toast('«'+n+'» уже в списке на сегодня');return}
+ list('tasks').unshift({id:newId(),title:n,date:day(),y:new Date().getFullYear()});save();draw();toast('Добавлено: '+n)};
+const PCATS=['Овощи','Фрукты и ягоды','Цветы','Деревья и кусты','Зелень','Другое'];
+S.plants.f.splice(1,0,['cat','Категория',['',...PCATS]]);
+const d11=draw;draw=()=>{const r=document.documentElement.dataset;D.hc?r.contrast='high':delete r.contrast;D.calm?r.calm='1':delete r.calm;d11();
+ if(tab=='plants'){const s=$('m').querySelector('input[placeholder^="🔍"]');if(s)s.insertAdjacentHTML('beforebegin',`<div class="chips">${['',...PCATS].map(c=>`<button class="small ${pcat==c?'main':''}" onclick="pcat='${c}';draw()">${c||'Все'}</button>`).join('')}</div>`)}};
+const netUpd=()=>{const n=$('net');if(n)n.hidden=navigator.onLine};addEventListener('online',netUpd);addEventListener('offline',netUpd);setTimeout(netUpd,300);
+// мелодии
+const MNN={C:0,D:2,E:4,F:5,G:7,A:9,B:11},nm=s=>{const m=s.match(/^([A-G])(#?)(\d)$/);if(!m)throw new Error('нота '+s);return 12*(+m[3]+1)+MNN[m[1]]+(m[2]?1:0)};
+const parseSong=(str,beat)=>{let t=0;const ev=[];for(const tok of str.split(/\s+/).filter(Boolean)){const [n,d]=tok.split(':'),dur=(+d)*beat;if(!(dur>0))throw new Error('длительность '+tok);if(n!='R')ev.push([t,n.split('/').map(nm),dur]);t+=dur}return {ev,len:t}};
+const SONGS={
+ ode:{n:'Ода к радости (Бетховен)',beat:.55,mel:'E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:.5 D4:2 E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 D4:1.5 C4:.5 C4:2',bass:'C3:4 G2:4 C3:4 G2:4 C3:4 G2:4 C3:4 G2:4'},
+ elise:{n:'К Элизе (Бетховен)',beat:.8,mel:'E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:1.5 R:.5 C4:.5 E4:.5 A4:.5 B4:1.5 R:.5 E4:.5 G#4:.5 B4:.5 C5:1.5 R:.5 E4:.5 E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:1.5 R:.5 C4:.5 E4:.5 A4:.5 B4:1.5 R:.5 E4:.5 C5:.5 B4:.5 A4:2',bass:'R:3.5 A2:.5 E3/A3:1 R:.5 E2:.5 E3/G#3:1 R:.5 A2:.5 E3/A3:1.5 R:1.5 R:2 A2:.5 E3/A3:1 R:.5 E2:.5 E3/G#3:1 R:.5 A2:.5 E3/A3:1.5'},
+ canon:{n:'Канон (Пахельбель)',beat:.75,mel:'F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2 D5:1 F#5:1 A5:2 G5:1 F#5:1 E5:1 G5:1 F#5:1 D5:1 E5:1 C#5:1 D5:1 F#5:1 A5:1 A4:1 B4:1 G5:1 F#5:1 D5:1 F#5:1 E5:2 D5:4',bass:'D3:2 A2:2 B2:2 F#2:2 G2:2 D2:2 G2:2 A2:2 D3:2 A2:2 B2:2 F#2:2 G2:2 D2:2 G2:2 A2:2'},
+ gymno:{n:'Гимнопедия (Сати)',beat:.9,mel:'R:6 F#5:2 A5:1 G5:3 F#5:2 C#5:1 B4:1.5 C#5:.5 D5:1 A4:5 F#5:2 A5:1 G5:3 F#5:2 C#5:1 B4:1.5 C#5:.5 D5:1 D5:5',bass:'G2:1 D3/B3/F#4:2 D2:1 A3/D4/F#4:2 G2:1 D3/B3/F#4:2 D2:1 A3/D4/F#4:2 G2:1 D3/B3/F#4:2 D2:1 A3/D4/F#4:2 G2:1 D3/B3/F#4:2 D2:1 A3/D4/F#4:2'},
+ minuet:{n:'Менуэт соль мажор (Бах)',beat:.5,mel:'D5:1 G4:.5 A4:.5 B4:.5 C5:.5 D5:1 G4:1 G4:1 E5:1 C5:.5 D5:.5 E5:.5 F#5:.5 G5:1 G4:1 G4:1 C5:1 D5:.5 C5:.5 B4:.5 A4:.5 B4:1 C5:.5 B4:.5 A4:.5 G4:.5 F#4:1 G4:.5 A4:.5 B4:.5 G4:.5 B4:2 R:1',bass:'G3:3 G3:3 C3:3 B2:3 A2:3 G2:3 D3:3 G2:3'}};
+for(const [k,s] of Object.entries(SONGS)){try{parseSong(s.mel,s.beat);parseSong(s.bass,s.beat)}catch(err){delete SONGS[k]}}
+function startSong(key){const c=ac(),S=SONGS[key],A=parseSong(S.mel,S.beat),B=parseSong(S.bass,S.beat),len=Math.max(A.len,B.len),hz=m=>440*Math.pow(2,(m-69)/12);
+ const pluck=(f,t,d,v,type)=>{const o=c.createOscillator(),g=c.createGain(),end=t+Math.min(d*1.3+.4,3);o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0001,end);o.connect(g);g.connect(MG);o.start(t);o.stop(end+.05)};
+ let base=c.currentTime+.4,ia=0,ib=0;
+ mt=setInterval(()=>{if(!D.music||D.song!=key){clearInterval(mt);mt=0;return}
+  const now=c.currentTime,lim=now+1.5;
+  const run=(X,i,v,ty)=>{while(i<X.ev.length&&base+X.ev[i][0]<lim){const [t,ns,d]=X.ev[i++],st=base+t;if(st>=now-.05)ns.forEach(m=>pluck(hz(m),st,d,v,ty))}return i};
+  ia=run(A,ia,.12);ib=run(B,ib,.07,'triangle');
+  if(ia>=A.ev.length&&ib>=B.ev.length){base=Math.max(base+len+4+Math.random()*5,now+1);ia=ib=0}},250)}
+const sm0=startMusic;startMusic=()=>{if(SONGS[D.song])startSong(D.song);else sm0()};
+function setSong(v){D.song=v;save();if(D.music){clearInterval(mt);mt=0;startMusic()}draw()}
