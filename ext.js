@@ -421,7 +421,7 @@ function aiScreen(){const ok=/^https:\/\//.test(D.aiUrl||'');
 async function aiAsk(){const q=$('aq').value.trim();if(!q)return;if(!/^https:\/\//.test(D.aiUrl||''))return alert('Сначала вставьте ссылку помощника в настройках');
  chat.push({r:'u',t:q});chat.push({r:'a',t:'Думаю…'});aiScreen();const b=$('ab');b.disabled=true;
  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),25000);let a;
- try{const r=await fetch(D.aiUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,ctx:aiCtx()}),signal:ac.signal});const j=await r.json();a=j.a||'Не удалось получить ответ. Попробуйте позже.'}catch{a='Нет связи или помощник сейчас недоступен.'}
+ try{const r=await fetch(D.aiUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,ctx:aiCtx()}),signal:ac.signal});const j=await r.json();a=j.a||('Ошибка: '+(j.e||'нет ответа'))}catch{a='Нет связи или помощник сейчас недоступен.'}
  clearTimeout(to);chat[chat.length-1].t=a;if(tab=='ai')aiScreen()}
 const d9=draw;draw=()=>{if(tab=='ai'){document.documentElement.style.setProperty('--sec',SEC.ai);document.documentElement.dataset.theme=D.theme||'';nav();dirty=false;$('m').dataset.tab=tab;$('m').style.zoom=D.zoom||1;$('m').classList.remove('fs');aiScreen();return}d9()};
 const pr0=prefs;prefs=async()=>{await pr0();$('m').insertAdjacentHTML('beforeend',`<h3>Помощник</h3><p class="hint">Вставьте ссылку на ваш Cloudflare Worker (начинается с https://).</p><input id="au" placeholder="https://…workers.dev" value="${esc(D.aiUrl||'')}" onchange="D.aiUrl=this.value.trim();save()"><button onclick="D.aiCtx=D.aiCtx===false;save();draw()">${D.aiCtx!==false?'✅':'⬜'} Отправлять погоду, дела и названия растений вместе с вопросом</button>`)};
