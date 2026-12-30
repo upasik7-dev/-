@@ -63,6 +63,9 @@ html[data-contrast=high]{--bg:#fff;--card:#fff;--ink:#000;--line:#000;--acc:#0b3
 html[data-contrast=high] button,html[data-contrast=high] .btn,html[data-contrast=high] input,html[data-contrast=high] select,html[data-contrast=high] textarea,html[data-contrast=high] .item,html[data-contrast=high] .wg{border:2px solid #000}
 @media(prefers-color-scheme:dark){html[data-contrast=high]:not([data-theme=light]){--bg:#000;--card:#000;--ink:#fff;--line:#fff;--acc:#9fe6a8;--soft:#1d3a22;--on:#000}html[data-contrast=high]:not([data-theme=light]) button,html[data-contrast=high]:not([data-theme=light]) .item,html[data-contrast=high]:not([data-theme=light]) .wg{border-color:#fff}}
 html[data-contrast=high][data-theme=dark]{--bg:#000;--card:#000;--ink:#fff;--line:#fff;--acc:#9fe6a8;--soft:#1d3a22;--on:#000}html[data-contrast=high][data-theme=dark] button,html[data-contrast=high][data-theme=dark] .item,html[data-contrast=high][data-theme=dark] .wg{border-color:#fff}
+.oh{display:flex;align-items:center;gap:4px}.oh b{display:block;font-size:20px}.item .note{white-space:pre-wrap;font-size:18px;line-height:1.45;margin:10px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line)}
+label.btn{display:block;cursor:pointer;text-align:center;padding:12px;margin-top:8px;border-radius:12px;border:2px solid var(--sec,#2c6a3f);font-weight:600}
+#plan>[data-id]{box-shadow:0 5px 0 #0005,inset 0 0 0 2px #fff6;font-weight:700;text-shadow:0 1px 2px #fff}
 </style></head><body>
 <header><h1>Заметки Садовода</h1><span id="net" class="net" hidden>📴 Нет сети</span><button aria-label="Настройки" onclick="go('prefs')">⚙️</button></header>
 <main id="m"></main><nav id="n"></nav><script src="images.js"></script><script src="app.js"></script><script src="ext.js"></script></body></html>

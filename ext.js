@@ -33,8 +33,8 @@ function copyYear(){const a=list(tab),have=a.filter(x=>yearOf(x)==Y).map(x=>x.ti
 rows=q=>{orows(q);if(tab=='plants')for(const b of $('r').querySelectorAll('.item')){
  const id=b.innerHTML.match(/edit\('(\w+)'\)/)[1],x=list('plants').find(p=>p.id==id);
  b.insertAdjacentHTML('beforeend',`<label class="btn">📷 Фото в дневник<input type="file" accept="image/*" hidden onchange="diary('${id}',this)"></label>`+((x.diary||[]).length?`<details><summary>Дневник (${x.diary.length})</summary>${x.diary.map((d,i)=>`<div>${ru(d.d)}<img src="${esc(d.p)}" alt="Фото"><button onclick="delShot('${id}',${i})">Удалить фото</button></div>`).join('')}</details>`:''))}};
-async function diary(id,el){if(!el.files[0])return;const keep=pic;pic='';const t=document.createElement('img');t.id='pv';$('m').append(t);await photo(el);t.remove();
- const x=list('plants').find(p=>p.id==id);(x.diary||(x.diary=[])).push({d:day(),p:pic});pic=keep;save();draw()}
+async function diary(id,el){const s=await pickImg(el);if(!s)return;
+ const x=list('plants').find(p=>p.id==id);(x.diary||(x.diary=[])).push({d:day(),p:s.p});save();draw()}
 function delShot(id,i){if(confirm('Удалить фото?')){list('plants').find(p=>p.id==id).diary.splice(i,1);save();draw()}}
 function today(){
  const t=list('tasks').filter(x=>!x.done&&x.date&&x.date<=day()),stale=!D.backup||Date.now()-D.backup>30*864e5;
@@ -51,23 +51,25 @@ const plan=()=>{D.map=D.map||{};return D.map[Y]||(D.map[Y]=[])};
 let steps=[];
 const snapMap=()=>steps.push([Y,JSON.stringify(plan()),JSON.stringify(lines())]);
 function undo(){const s=steps.pop();if(!s)return alert('Отменять нечего');Y=s[0];D.map[Y]=JSON.parse(s[1]);D.lines[Y]=JSON.parse(s[2]||'[]');sel=null;save();draw()}
-function dup(){const o=obj();snapMap();sel=newId();plan().push({...o,id:sel,log:[],note:'',x:Math.max(0,Math.min(100-o.w,o.x+4)),y:Math.max(0,Math.min(100-o.h,o.y+4))});save();draw()}
+function dup(){const o=obj();snapMap();sel=newId();plan().push({...o,lock:0,id:sel,log:[],note:'',x:Math.max(0,Math.min(100-o.w,o.x+4)),y:Math.max(0,Math.min(100-o.h,o.y+4))});save();draw()}
 function map(){
  const a=plan(),o=a.find(x=>x.id==sel);
  $('m').innerHTML=yearBar()+`<button onclick="move=!move;draw()">${move?'✅ Закончить расстановку':'✋ Расставить и добавить'}</button>
  ${move?`<div class="row" style="flex-wrap:wrap">${Object.entries(KIND).map(([k,v])=>`<button style="width:48%" onclick="addObj('${k}')">＋ ${v[0]}</button>`).join('')}</div>`:''}
- ${move?'<button onclick="undo()">↶ Отменить действие</button>':''}
+ ${move?'<button onclick="undo()">↶ Отменить действие</button><label class="btn">🛰️ Фото участка под макет<input type="file" accept="image/*" hidden onchange="setBg(this)"></label>'+(D.bg?'<button class="main" onclick="scan(this)">🤖 Расставить по фото (ИИ)</button><button onclick="delete D.bg;save();draw()">Убрать фото</button>':''):''}
  ${!a.length&&D.map[Y-1]?.length?`<button onclick="copyMap()">Взять план ${Y-1} года</button>`:''}
- <div id="plan" style="position:relative;height:520px;background:#e4efd8 repeating-linear-gradient(90deg,#0002 0 1px,transparent 1px 10%);color:#111;border:3px solid #1f5130;margin-top:8px;overflow:hidden">${a.map(x=>`<div data-id="${x.id}" style="position:absolute;left:${x.x}%;top:${x.y}%;width:${x.w}%;height:${x.h}%;background:${KIND[x.k][3]};border:${x.id==sel?'4px solid #c0392b':'1px solid #333'};font-size:14px;border-radius:8px;text-align:center;overflow:hidden;${move?'touch-action:none':''}">${esc(x.name||KIND[x.k][0])}</div>`).join('')}</div>
+ <div id="plan" style="position:relative;height:520px;background:#e4efd8 repeating-linear-gradient(90deg,#0002 0 1px,transparent 1px 10%);color:#111;border:3px solid #1f5130;margin-top:8px;overflow:hidden;${D.bg?`background:url(${D.bg.p}) center/100% 100%;height:auto;aspect-ratio:${D.bg.r}`:''}">${a.map(x=>`<div data-id="${x.id}" style="position:absolute;left:${x.x}%;top:${x.y}%;width:${x.w}%;height:${x.h}%;background:${KIND[x.k][3]};border:${x.id==sel?'4px solid #c0392b':'1px solid #333'};font-size:14px;border-radius:8px;text-align:center;overflow:hidden;${move?'touch-action:none':''}">${esc(x.name||KIND[x.k][0])}</div>`).join('')}</div>
  <div id="p">${o?panel(o):'<p>Нажмите на предмет, чтобы отметить уход.</p>'}</div>`;
  for(const el of $('plan').children){const x=a.find(i=>i.id==el.dataset.id);
   el.onclick=()=>{if(!move){sel=x.id;draw()}};
-  el.onpointerdown=e=>{if(!move)return;sel=x.id;el.setPointerCapture(e.pointerId);const r=$('plan').getBoundingClientRect(),sx=e.clientX,sy=e.clientY,bx=x.x,by=x.y,before=JSON.stringify(a),sn=v=>Math.round(v/2)*2;
-   el.onpointermove=m=>{x.x=Math.max(0,Math.min(100-x.w,sn(bx+(m.clientX-sx)/r.width*100)));x.y=Math.max(0,Math.min(100-x.h,sn(by+(m.clientY-sy)/r.height*100)));el.style.left=x.x+'%';el.style.top=x.y+'%'};
-   el.onpointerup=el.onpointercancel=()=>{el.onpointermove=null;if(x.x!=bx||x.y!=by)steps.push([Y,before,JSON.stringify(lines())]);save();draw()}}}
+   if(move&&x.lock){el.style.touchAction='auto';el.onclick=()=>{sel=x.id;draw()}}
+   el.onpointerdown=e=>{if(!move||x.lock)return;sel=x.id;el.setPointerCapture(e.pointerId);const P=$('plan'),sx=e.clientX,sy=e.clientY,bx=x.x,by=x.y,before=JSON.stringify(a);let on=false;
+    el.onpointermove=m=>{const dx=m.clientX-sx,dy=m.clientY-sy;if(!on&&Math.hypot(dx,dy)<8)return;on=true;x.x=bx+dx/P.clientWidth*100;x.y=by+dy/P.clientHeight*100;fit(x);el.style.left=x.x+'%';el.style.top=x.y+'%'};
+    el.onpointerup=el.onpointercancel=()=>{el.onpointermove=null;if(on)steps.push([Y,before,JSON.stringify(lines())]);save();draw()}}}
 }
+async function setBg(el){const x=await pickImg(el);if(!x)return;D.bg=x;save();draw()}
 function panel(o){const log=o.log||[];return `<div class="item"><b>${KIND[o.k][0]}</b><label>Что здесь растёт</label><input value="${esc(o.name)}" onchange="setObj('name',this.value)">
- ${move?`<div class="row"><button onclick="size(1.2)">Больше</button><button onclick="size(.8)">Меньше</button></div><button onclick="dup()">⧉ Сделать копию</button><button onclick="turn()">🔄 Повернуть</button><button onclick="delObj()">🗑️ Убрать</button>`:
+ ${move?`<button onclick="szm=szm===sel?null:sel;draw()">${szm===o.id?'✅ Готово с размером':'📐 Изменить размер'}</button>${szm===o.id?[['Ширина',1,0],['Длина',0,1]].map(([n,a,b])=>`<div class="row" style="align-items:center"><button onclick="size(${-a},${-b})">−</button><b style="flex:1;text-align:center">${n}</b><button onclick="size(${a},${b})">＋</button></div>`).join(''):''}<button onclick="dup()">⧉ Сделать копию</button><button onclick="turn()">🔄 Повернуть</button><button onclick="delObj()">🗑️ Убрать</button>`:
  ACT.map((n,i)=>`<button onclick="mark(${i})">${log.some(l=>l.d==day()&&l.a==n)?'✅':'⬜'} ${n}</button>`).join('')+`<label>Комментарий</label><textarea onchange="setObj('note',this.value)">${esc(o.note)}</textarea><details><summary>История</summary>${log.slice().reverse().map(l=>`<div>${ru(l.d)} — ${esc(l.a)}</div>`).join('')}</details>`}</div>`}
 const obj=()=>plan().find(x=>x.id==sel);
 function addObj(k){snapMap();const [,w,h]=KIND[k],a=plan();let px=2,py=2;
@@ -167,9 +169,11 @@ function tools(){const P=$('plan');
  $('m').insertAdjacentHTML('afterbegin',`<button class="fsb" onclick="fs=!fs;draw()">${fs?'✕ Выйти из полного экрана':'⛶ На весь экран'}</button>`);
  if(!move&&$('p'))for(const b of $('p').querySelectorAll('button')){const k=Object.keys(ACTI).find(n=>b.textContent.includes(n));if(k)b.insertAdjacentHTML('afterbegin',`<img class="pic" src="a_${ACTI[k]}.webp" alt="">`)}
  for(const el of P.children){const o=plan().find(x=>x.id==el.dataset.id);el.style.zIndex=['lawn','play','park'].includes(o.k)?0:2;el.style.transform=`rotate(${o.rot||0}deg) skewX(${o.sk||0}deg)`;
-  if(move&&o.id==sel){el.insertAdjacentHTML('beforeend','<i class="grip">↘</i>');const g=el.lastChild;g.onclick=ev=>ev.stopPropagation();
+  if(o.lock)el.insertAdjacentHTML('afterbegin','🔒 ');
+  if(move&&o.id==sel&&szm===o.id&&!o.lock){el.insertAdjacentHTML('beforeend','<i class="grip">↘</i>');const g=el.lastChild;g.onclick=ev=>ev.stopPropagation();
    g.onpointerdown=ev=>{ev.stopPropagation();snapMap();g.setPointerCapture(ev.pointerId);const r=P.getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,w=o.w,h=o.h;
-    g.onpointermove=m=>{m.stopPropagation();o.w=Math.max(8,Math.min(100-o.x,w+lx(m.clientX-sx,m.clientY-sy,o)/r.width*100));o.h=Math.max(5,Math.min(100-o.y,h+ly(m.clientX-sx,m.clientY-sy,o)/r.height*100));el.style.width=o.w+'%';el.style.height=o.h+'%'};
+    const x0=o.x,y0=o.y;
+    g.onpointermove=m=>{m.stopPropagation();o.x=x0;o.y=y0;o.w=w;o.h=h;const dx=m.clientX-sx,dy=m.clientY-sy;resize(o,w*r.width/100+lx(dx,dy,o),h*P.clientHeight/100+ly(dx,dy,o),r.width,P.clientHeight);Object.assign(el.style,{left:o.x+'%',top:o.y+'%',width:o.w+'%',height:o.h+'%'})};
     g.onpointerup=ev2=>{ev2.stopPropagation();save();draw()}}}}
  const W=P.clientWidth,H=P.clientHeight,px=l=>l.pts.map(p=>[p[0]*W/100,p[1]*H/100]).join(' ');
  const poly=l=>`<polyline points="${px(l)}" fill="none" stroke="${l.k=='fence'?PEN.fence[1]:'url(#t_'+l.k+')'}" stroke-width="${PEN[l.k][2]}" stroke-dasharray="${PEN[l.k][3]}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -374,15 +378,20 @@ function advice(){const w=D.wx;if(!w)return alert('Сначала дождите
  rd.push('📅 В '+MONTHS[M]+' обычно: '+SEASON[M]);
  $('adv').innerHTML=[['🔮 Чего ожидать',ex],['🛠️ Что сделать',td],['⚠️ К чему быть готовым',rd]].map(([t,l])=>`<div class="item"><b>${t}</b>${l.map(x=>`<div>• ${x}</div>`).join('')}</div>`).join('')+'<small>Подсказки составлены по правилам из данных прогноза. Это ориентир, а не гарантия.</small>';
  $('adv').scrollIntoView({behavior:D.calm?'auto':'smooth'})}
-async function loadHist(){const g=D.geo||[59.83,30.3],key=g.join(',');if(D.hist&&D.hist.key==key&&Date.now()-D.hist.t<30*864e5)return;
- const y0=new Date().getFullYear(),out={};
- try{await Promise.all([1,2,3,4,5].map(async k=>{const y=y0-k,r=await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${g[0]}&longitude=${g[1]}&start_date=${y}-01-01&end_date=${y}-12-31&daily=temperature_2m_min,temperature_2m_max,precipitation_sum&timezone=auto`);if(!r.ok)throw 0;
-  const d=(await r.json()).daily;let sp='',fa='';d.time.forEach((t,i)=>{if(d.temperature_2m_min[i]!=null&&d.temperature_2m_min[i]<=0){if(t.slice(5)<'08-01')sp=t;else if(!fa)fa=t}});
-  const ix=d.time.findIndex(t=>t.slice(5)==day().slice(5)),a=Math.max(0,ix-3),b=ix+4,m=x=>x.slice(a,b).reduce((p,q)=>p+q,0);
-  out[y]={sp,fa,mx:R1(m(d.temperature_2m_max)/(b-a)),mn:R1(m(d.temperature_2m_min)/(b-a)),pr:R1(m(d.precipitation_sum))}}));
-  D.hist={key,t:Date.now(),y:out};save();histShow()}catch{if($('hist')&&!D.hist)$('hist').textContent='Нет связи, история появится при подключении.'}}
+let histBusy=false;
+async function loadHist(){const g=D.geo||[59.83,30.3],key=g.join(',');if(histBusy||D.hist&&D.hist.key==key&&D.hist.d==day())return;
+ histBusy=true;const y0=new Date().getFullYear(),out={},md=day().slice(5);
+ try{const url=`https://archive-api.open-meteo.com/v1/archive?latitude=${g[0]}&longitude=${g[1]}&start_date=${y0-5}-01-01&end_date=${y0-1}-12-31&daily=temperature_2m_min,temperature_2m_max,precipitation_sum&timezone=auto`;
+  let r;for(let n=0;n<3;n++){r=await fetch(url).catch(()=>null);if(r&&r.ok)break;await new Promise(q=>setTimeout(q,2000*(n+1)))}
+  if(!r||!r.ok)throw 0;const d=(await r.json()).daily;
+  for(let y=y0-5;y<y0;y++){let sp='',fa='';d.time.forEach((t,i)=>{const v=d.temperature_2m_min[i];if(t.startsWith(y+'-')&&v!=null&&v<=0){if(t.slice(5)<'08-01')sp=t;else if(!fa)fa=t}});
+   let ix=d.time.indexOf(y+'-'+md);if(ix<0)ix=d.time.indexOf(y+'-02-28');
+   const w=k=>d[k].slice(Math.max(0,ix-3),ix+4).filter(v=>v!=null),sum=a=>a.reduce((p,q)=>p+q,0),avg=a=>a.length?R1(sum(a)/a.length):'—';
+   out[y]={sp,fa,mx:avg(w('temperature_2m_max')),mn:avg(w('temperature_2m_min')),pr:R1(sum(w('precipitation_sum')))}}
+  D.hist={key,d:day(),y:out};save();histBusy=false;histShow()
+ }catch{histBusy=false;if($('hist')&&!D.hist)$('hist').innerHTML='Не удалось загрузить историю. <button onclick="histShow()">Повторить</button>'}}
 const R1=v=>Math.round(v*10)/10;
-function histShow(){const el=$('hist');if(!el)return;if(!D.hist){el.textContent='Загружаю…';loadHist();return}
+function histShow(){const el=$('hist');if(!el)return;if(!D.hist||D.hist.key!=(D.geo||[59.83,30.3]).join(',')){el.textContent='Загружаю…';loadHist();return}
  el.innerHTML='<small>Эта неделя в прошлые годы и даты заморозков. Данные Open-Meteo.</small>'+Object.entries(D.hist.y).sort((a,b)=>b[0]-a[0]).map(([y,v])=>`<div class="item"><b>${y}</b><div>В эти дни: днём ${v.mx}°, ночью ${v.mn}°, осадки ${v.pr} мм</div><div>Последний весенний заморозок: ${v.sp?ru(v.sp):'—'}</div><div>Первый осенний: ${v.fa?ru(v.fa):'—'}</div></div>`).join('');loadHist()}
 // дневник природы
 const OBS=[['Синица','tit'],['Снегирь','bullfinch'],['Скворец','starling'],['Ласточка','swallow'],['Журавли','cranes'],['Первый снег','snow'],['Всходы','sprouts'],['Цветёт яблоня','bloom'],['Оттепель','thaw'],['Иней','frost'],['Радуга','rainbow'],['Грибы','mushrooms']];
@@ -390,8 +399,10 @@ S.obs={icon:'🐦',name:'Наблюдения',add:'наблюдение',f:[['t
 Object.assign(SEC,{obs:'#4f9a7a',news:'#b05a7a'});HINT.obs='Птицы, погода и приметы: нажмите картинку, и запись появится с сегодняшней датой.';HINT.news='Свежие материалы с сайта ogorod.ru. Показаны только заголовки, текст читайте на сайте.';
 MENU.push(['obs','🐦','Природа'],['news','📰','Новости']);
 function obsScreen(){const a=list('obs').slice().sort((x,y)=>(y.date||'').localeCompare(x.date||''));
- $('m').innerHTML=`<p class="hint">${HINT.obs}</p><h2>Дневник природы</h2><input id="on" placeholder="Заметка к записи (необязательно)"><div class="pk">${OBS.map(([n,k])=>`<button onclick="obsAdd('${k}')"><img src="b_${k}.webp" alt="">${n}</button>`).join('')}<button onclick="obsAdd('')">✍️ Своя запись</button></div><h3>Записи</h3>${a.map(x=>{const o=OBS.find(q=>q[0]==x.title);return `<div class="item">${o?`<img class="pic" src="b_${o[1]}.webp" alt="">`:''}<b>${ru(x.date)} · ${esc(x.title)}</b>${x.text?`<div>${esc(x.text)}</div>`:''}<button onclick="edit('${esc(x.id)}')">✏️ Изменить</button></div>`}).join('')||'<p>Записей пока нет.</p>'}`}
-function obsAdd(k){const o=OBS.find(q=>q[1]==k),t=$('on').value.trim();if(!o&&!t)return alert('Напишите заметку');list('obs').unshift({id:newId(),title:o?o[0]:'Заметка о погоде',date:day(),text:t});save();draw()}
+ $('m').innerHTML=`<p class="hint">${HINT.obs}</p><h2>Дневник природы</h2><input id="on" placeholder="Заметка к записи (необязательно)"><div class="pk">${OBS.map(([n,k])=>`<button onclick="obsAdd('${k}')"><img src="b_${k}.webp" alt="">${n}</button>`).join('')}<button onclick="obsAdd('')">✍️ Своя запись</button></div><h3>Записи</h3>${a.map(x=>{const o=OBS.find(q=>q[0]==x.title);return `<div class="item"><div class="oh">${o?`<img class="pic" src="b_${o[1]}.webp" alt="">`:'✍️'}<span><b>${esc(x.title)}</b><small>${ru(x.date)}</small></span></div>${x.text?`<div class="note">${esc(x.text)}</div>`:''}<button onclick="edit('${esc(x.id)}')">✏️ Изменить</button></div>`}).join('')||'<p>Записей пока нет.</p>'}`}
+function obsAdd(k){const o=OBS.find(q=>q[1]==k),t=$('on').value.trim();
+ if(!o){cur=null;edit();$('text').value=t;if(!$('date').value)$('date').value=day();return}
+ list('obs').unshift({id:newId(),title:o[0],date:day(),text:t});save();draw()}
 // новости
 let NEWS=null,newsTried=false;
 async function loadNews(){newsTried=true;try{const r=await fetch('news.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();NEWS=(j.items||[]).filter(x=>typeof x.title=='string'&&/^https:\/\/(www\.)?(ogorod\.ru|gazetasadovod\.ru)\//.test(x.url)).slice(0,15)}catch{NEWS=null}}
@@ -464,3 +475,37 @@ function startSong(key){const c=ac(),S=SONGS[key],A=parseSong(S.mel,S.beat),B=pa
   if(ia>=A.ev.length&&ib>=B.ev.length){base=Math.max(base+len+4+Math.random()*5,now+1);ia=ib=0}},250)}
 const sm0=startMusic;startMusic=()=>{if(SONGS[D.song])startSong(D.song);else sm0()};
 function setSong(v){D.song=v;save();if(D.music){clearInterval(mt);mt=0;startMusic()}draw()}
+
+// поворот, размер и закрепление: границы считаются по повёрнутому предмету
+let szm=null;
+function fit(o){const P=$('plan'),W=P.clientWidth,H=P.clientHeight,a=(o.rot||0)*Math.PI/180,c=Math.abs(Math.cos(a)),n=Math.abs(Math.sin(a));
+ let w=o.w*W/100,h=o.h*H/100;const cx=o.x*W/100+w/2,cy=o.y*H/100+h/2,k=Math.min(1,W/(w*c+h*n),H/(w*n+h*c));w*=k;h*=k;
+ const bw=(w*c+h*n)/2,bh=(w*n+h*c)/2,lim=(v,m,M)=>Math.max(m,Math.min(M,v));
+ o.w=w/W*100;o.h=h/H*100;o.x=(lim(cx,bw,W-bw)-w/2)/W*100;o.y=(lim(cy,bh,H-bh)-h/2)/H*100}
+function resize(o,nw,nh,W,H){const a=(o.rot||0)*Math.PI/180,c=Math.cos(a),n=Math.sin(a),w=o.w*W/100,h=o.h*H/100;nw=Math.max(28,nw);nh=Math.max(24,nh);
+ const dx=(nw-w)/2,dy=(nh-h)/2,cx=o.x*W/100+w/2+dx*c-dy*n,cy=o.y*H/100+h/2+dx*n+dy*c;
+ o.w=nw/W*100;o.h=nh/H*100;o.x=(cx-nw/2)/W*100;o.y=(cy-nh/2)/H*100;fit(o)}
+size=(a,b)=>{const o=obj(),P=$('plan'),W=P.clientWidth,H=P.clientHeight,w=o.w*W/100,h=o.h*H/100,nw=Math.max(28,w+a*12),nh=Math.max(24,h+b*12);snapMap();
+ o.x-=(nw-w)/2/W*100;o.y-=(nh-h)/2/H*100;o.w=nw/W*100;o.h=nh/H*100;fit(o);save();draw()};
+turn=()=>{snapMap();const o=obj();o.rot=((o.rot||0)+90)%360;fit(o);save();draw()};
+tf=(k,v)=>{const o=obj();o[k]=+v;fit(o);const el=$('plan').querySelector(`[data-id="${o.id}"]`);Object.assign(el.style,{left:o.x+'%',top:o.y+'%',width:o.w+'%',height:o.h+'%',transform:`rotate(${o.rot||0}deg) skewX(${o.sk||0}deg)`})};
+function lockObj(){const o=obj();snapMap();o.lock=o.lock?0:1;szm=null;save();draw()}
+const pnl=panel;panel=o=>{if(!move)return pnl(o);const b=`<button class="main" onclick="lockObj()">${o.lock?'🔓 Открепить':'🔒 Закрепить на месте'}</button>`;
+ return o.lock?`<div class="item"><b>${esc(o.name||KIND[o.k][0])}</b><div>Закреплён: не двигается и не меняется.</div>${b}</div>`:b+pnl(o)};
+
+// распознавание участка по фото
+let scanning=false;
+async function scan(btn){if(scanning||!D.bg)return;
+ if(!confirm('Фото участка будет отправлено в Google Gemini. Продолжить?'))return;
+ scanning=true;btn.disabled=true;btn.textContent='⏳ Смотрю на фото…';
+ const a=plan(),year=Y,ac=new AbortController(),timer=setTimeout(()=>ac.abort(),60000);
+ try{const r=await fetch(D.aiUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({img:D.bg.p.split(',')[1]}),signal:ac.signal}),j=await r.json();
+  if(!j.items)throw new Error(j.e=='empty'?'сначала обновите код воркера в Cloudflare':j.e||'нет ответа');
+  const lim=v=>Math.max(0,Math.min(1000,+v||0))/10,add=[];
+  for(const i of j.items){const b=i.box_2d;if(!Object.hasOwn(KIND,i.k)||!Array.isArray(b))continue;
+   const y=lim(b[0]),x=lim(b[1]),h=lim(b[2])-y,w=lim(b[3])-x;if(w<1||h<1)continue;
+   add.push({id:newId(),k:i.k,name:String(i.name||'').slice(0,40),x,y,w,h,log:[],note:''})}
+  if(!add.length)alert('На фото ничего не нашлось. Нужен чёткий снимок строго сверху.');
+  else{Y=year;snapMap();a.push(...add);save();alert('Добавлено предметов: '+add.length+'. Проверьте их. «Отменить действие» уберёт все сразу.')}
+ }catch(e){alert('Не получилось: '+(e.name=='AbortError'?'сервер долго не отвечает':e.message))}
+ clearTimeout(timer);scanning=false;if(tab=='map')draw()}

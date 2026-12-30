@@ -52,12 +52,19 @@ function edit(id){
  `<button class="main" onclick="done()">💾 Сохранить</button><button onclick="draw()">Отмена</button>${cur?'<button onclick="del()">🗑️ Удалить</button>':''}`;
  scrollTo(0,0);
 }
-async function photo(el){
- if(!el.files[0])return;
- const b=await createImageBitmap(el.files[0]),k=Math.min(1,900/Math.max(b.width,b.height)),c=document.createElement('canvas');
- c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);
- pic=c.toDataURL('image/jpeg',.7);$('pv').src=pic;$('pv').hidden=false;
+async function shrink(f){
+ let b,u;
+ try{b=await createImageBitmap(f)}catch{u=URL.createObjectURL(f);b=new Image();b.src=u;await b.decode()}
+ const k=Math.min(1,900/Math.max(b.width,b.height)),c=document.createElement('canvas');
+ c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+ if(u)URL.revokeObjectURL(u);
+ return {p:c.toDataURL('image/jpeg',.7),r:c.width/c.height}
 }
+async function pickImg(el){
+ const f=el.files[0];el.value='';if(!f)return;
+ try{return await shrink(f)}catch{alert('Не удалось открыть фото. Попробуйте JPG или PNG либо сделайте снимок экрана с этим фото.')}
+}
+async function photo(el){const x=await pickImg(el);if(!x)return;pic=x.p;$('pv').src=pic;$('pv').hidden=false}
 function done(){
  const x={...cur,id:cur?.id||Date.now().toString(36)};
  for(const [k,,t] of S[tab].f)x[k]=t=='photo'?pic:$(k).value.trim();
