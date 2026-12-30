@@ -65,7 +65,7 @@ async function pickImg(el){
  try{return await shrink(f)}catch{alert('Не удалось открыть фото. Попробуйте JPG или PNG либо сделайте снимок экрана с этим фото.')}
 }
 async function photo(el){const x=await pickImg(el);if(!x)return;pic=x.p;$('pv').src=pic;$('pv').hidden=false}
-function done(){
+async function done(){
  const x={...cur,id:cur?.id||Date.now().toString(36)};
  for(const [k,,t] of S[tab].f)x[k]=t=='photo'?pic:$(k).value.trim();
  if(!x.title)return alert('Напишите название');
@@ -73,11 +73,11 @@ function done(){
   const y=new Date().getFullYear();x.hist=x.hist||[];
   if(cur&&cur.year<y)x.hist=[{year:cur.year,fam:cur.fam},...x.hist];
   x.year=y;
-  if(x.fam!='Другое'&&x.hist.some(h=>h.fam==x.fam&&y-h.year<3)&&!confirm('Здесь недавно уже росли растения этого семейства. Лучше посадить другое. Всё равно сохранить?'))return;
+  if(x.fam!='Другое'&&x.hist.some(h=>h.fam==x.fam&&y-h.year<3)&&!await ask('Здесь недавно уже росли растения этого семейства. Лучше посадить другое. Всё равно сохранить?'))return;
  }
  cur?list(tab).splice(list(tab).indexOf(cur),1,x):list(tab).unshift(x);save();draw();
 }
-function del(){if(confirm('Удалить запись?')){list(tab).splice(list(tab).indexOf(cur),1);save();draw()}}
+async function del(){if(await ask('Удалить запись?')){list(tab).splice(list(tab).indexOf(cur),1);save();draw()}}
 function share(){
  const text='Нужно купить:\n'+list('buy').filter(x=>!x.done).map(x=>'• '+x.title).join('\n');
  navigator.share?navigator.share({text}).catch(()=>{}):navigator.clipboard.writeText(text).then(()=>alert('Список скопирован'));

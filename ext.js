@@ -7,14 +7,14 @@ const inYear=x=>tab=='buy'?!!x.done==bought:(tab=='plants'&&pcat&&x.cat!=pcat)?f
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 history.replaceState({t:'today'},'');
 onpopstate=e=>{dirty=false;tab=e.state?.t||'today';draw()};
-const leave=()=>!dirty||confirm('Запись не сохранена. Выйти без сохранения?');
-go=t=>{if(!leave())return;dirty=false;tab=t;sel=cur=null;history.pushState({t},'');draw();scrollTo(0,0)};
+const leave=async()=>!dirty||ask('Запись не сохранена. Выйти без сохранения?');
+go=t=>{if(dirty){leave().then(ok=>{if(ok){dirty=false;go(t)}});return}dirty=false;tab=t;sel=cur=null;history.pushState({t},'');draw();scrollTo(0,0)};
 edit=id=>{oe(id);history.pushState({t:tab,form:1},'');dirty=false;
  $('m').oninput=e=>{if($('title'))dirty=true};
- for(const b of $('m').querySelectorAll('button'))if(b.textContent=='Отмена')b.onclick=()=>{if(leave())history.back()};
+ for(const b of $('m').querySelectorAll('button'))if(b.textContent=='Отмена')b.onclick=()=>{leave().then(ok=>{if(ok){dirty=false;history.back()}})};
  if($('pv'))$('pv').insertAdjacentHTML('afterend','<button onclick="pic=\'\';dirty=true;$(\'pv\').hidden=true">✖ Убрать фото</button>')};
-done=()=>{const isNew=!cur;os();if(!$('title')){if(isNew){list(tab)[0].y=Y;save()}history.back()}};
-del=()=>{odel();if(!$('title'))history.back()};
+done=async()=>{const isNew=!cur;await os();if(!$('title')){if(isNew){list(tab)[0].y=Y;save()}history.back()}};
+del=async()=>{await odel();if(!$('title'))history.back()};
 nav=()=>{$('n').innerHTML=[['plants','🌱','Растения'],['map','🗺️','Дача'],['today','🏠','Сегодня'],['buy','🛒','Купить'],['set','☰','Ещё']].filter(a=>a[0]!='map'||D.on.map!==false).map(([k,i,n])=>`<button class="${k==tab?'on':''}" onclick="go('${k}')"><span>${i}</span>${n}</button>`).join('')};
 const yearBar=()=>`<div class="row"><button onclick="Y--;sel=null;draw()">◀ ${Y-1}</button><button class="main">${Y}</button><button onclick="Y++;sel=null;draw()">${Y+1} ▶</button></div>`;
 draw=()=>{dirty=false;$('m').style.zoom=D.big?1.2:1;nav();
@@ -35,7 +35,7 @@ rows=q=>{orows(q);if(tab=='plants')for(const b of $('r').querySelectorAll('.item
  b.insertAdjacentHTML('beforeend',`<label class="btn">📷 Фото в дневник<input type="file" accept="image/*" hidden onchange="diary('${id}',this)"></label>`+((x.diary||[]).length?`<details><summary>Дневник (${x.diary.length})</summary>${x.diary.map((d,i)=>`<div>${ru(d.d)}<img src="${esc(d.p)}" alt="Фото"><button onclick="delShot('${id}',${i})">Удалить фото</button></div>`).join('')}</details>`:''))}};
 async function diary(id,el){const s=await pickImg(el);if(!s)return;
  const x=list('plants').find(p=>p.id==id);(x.diary||(x.diary=[])).push({d:day(),p:s.p});save();draw()}
-function delShot(id,i){if(confirm('Удалить фото?')){list('plants').find(p=>p.id==id).diary.splice(i,1);save();draw()}}
+async function delShot(id,i){if(await ask('Удалить фото?')){list('plants').find(p=>p.id==id).diary.splice(i,1);save();draw()}}
 function today(){
  const t=list('tasks').filter(x=>!x.done&&x.date&&x.date<=day()),stale=!D.backup||Date.now()-D.backup>30*864e5;
  $('m').innerHTML=`<h2>Сегодня ${ru(day())}</h2>${stale&&Object.values(D.items).some(a=>a.length)?'<div class="warn">Пора сохранить копию записей.<button onclick="backup();draw()">💾 Сохранить копию</button></div>':''}
@@ -56,7 +56,7 @@ function map(){
  const a=plan(),o=a.find(x=>x.id==sel);
  $('m').innerHTML=yearBar()+`<button onclick="move=!move;draw()">${move?'✅ Закончить расстановку':'✋ Расставить и добавить'}</button>
  ${move?`<div class="row" style="flex-wrap:wrap">${Object.entries(KIND).map(([k,v])=>`<button style="width:48%" onclick="addObj('${k}')">＋ ${v[0]}</button>`).join('')}</div>`:''}
- ${move?'<button onclick="undo()">↶ Отменить действие</button><label class="btn">🛰️ Фото участка под макет<input type="file" accept="image/*" hidden onchange="setBg(this)"></label>'+(D.bg?'<button class="main" onclick="scan(this)">🤖 Расставить по фото (ИИ)</button><button onclick="delete D.bg;save();draw()">Убрать фото</button>':''):''}
+ ${move?'<button onclick="undo()">↶ Отменить действие</button><label class="btn">🛰️ Фото участка под макет<input type="file" accept="image/*" hidden onchange="setBg(this)"></label>'+(D.bg?'<button onclick="delete D.bg;save();draw()">Убрать фото</button>':''):''}
  ${!a.length&&D.map[Y-1]?.length?`<button onclick="copyMap()">Взять план ${Y-1} года</button>`:''}
  <div id="plan" style="position:relative;height:520px;background:#e4efd8 repeating-linear-gradient(90deg,#0002 0 1px,transparent 1px 10%);color:#111;border:3px solid #1f5130;margin-top:8px;overflow:hidden;${D.bg?`background:url(${D.bg.p}) center/100% 100%;height:auto;aspect-ratio:${D.bg.r}`:''}">${a.map(x=>`<div data-id="${x.id}" style="position:absolute;left:${x.x}%;top:${x.y}%;width:${x.w}%;height:${x.h}%;background:${KIND[x.k][3]};border:${x.id==sel?'4px solid #c0392b':'1px solid #333'};font-size:14px;border-radius:8px;text-align:center;overflow:hidden;${move?'touch-action:none':''}">${esc(x.name||KIND[x.k][0])}</div>`).join('')}</div>
  <div id="p">${o?panel(o):'<p>Нажмите на предмет, чтобы отметить уход.</p>'}</div>`;
@@ -78,7 +78,7 @@ function addObj(k){snapMap();const [,w,h]=KIND[k],a=plan();let px=2,py=2;
 function setObj(k,v){obj()[k]=v;save()}
 function size(f){const o=obj();snapMap();o.w=Math.max(8,Math.min(100,o.w*f));o.h=Math.max(6,Math.min(100,o.h*f));save();draw()}
 function turn(){const o=obj();snapMap();[o.w,o.h]=[Math.min(100,o.h*1.5),o.w/1.5];save();draw()}
-function delObj(){if(confirm('Убрать с плана?')){snapMap();D.map[Y]=plan().filter(x=>x.id!=sel);sel=null;save();draw()}}
+async function delObj(){if(await ask('Убрать с плана?')){snapMap();D.map[Y]=plan().filter(x=>x.id!=sel);sel=null;save();draw()}}
 function mark(i){const o=obj(),log=o.log||(o.log=[]),j=log.findIndex(l=>l.d==day()&&l.a==ACT[i]);j<0?log.push({d:day(),a:ACT[i]}):log.splice(j,1);save();draw()}
 function copyMap(){D.map[Y]=D.map[Y-1].map(x=>({...x,log:[],note:''}));save();draw()}
 const CAT={
@@ -116,11 +116,11 @@ function clean(n){
  for(const a of Object.values(obj(n.lines||{})))for(const l of arr(a)){id(l.id);if(!Object.hasOwn(PEN,l.k))bad();arr(l.pts).forEach(p=>arr(p).forEach(num))}
  return n}
 async function restore(el){try{const n=clean(JSON.parse(await el.files[0].text()));
- if(!confirm('Заменить все записи записями из копии?'))return;
+ if(!await ask('Заменить все записи записями из копии?'))return;
  await req('readwrite',s=>s.put(D,'prev'));D=n;await save();go('today')}catch{alert('Этот файл не подходит или повреждён. Записи не изменены.')}}
 async function undoRestore(){const p=await req('readonly',s=>s.get('prev'));
  if(!p)return alert('Возвращать нечего');
- if(confirm('Вернуть записи, которые были до восстановления?')){D=p;await save();go('today')}}
+ if(await ask('Вернуть записи, которые были до восстановления?')){D=p;await save();go('today')}}
 const st=settings;settings=()=>{st();$('m').insertAdjacentHTML('beforeend','<button onclick="undoRestore()">↩️ Отменить восстановление</button>')};
 
 const HINT={today:'Дела на сегодня и быстрые кнопки.',plants:'Ваши растения и сорта: даты посева, фото, оценка урожая.',map:'План участка: что где растёт и какой был уход.',buy:'Что купить в магазине. Купленное отмечайте «Готово».',notes:'Любые записи с бумажек: рецепты, советы, телефоны.',tasks:'Что и когда сделать. Здесь же план на будущий год.',beds:'Что росло на каждой грядке по годам, чтобы чередовать культуры.',stock:'Что уже лежит в сарае: удобрения, семена, грунт.',weather:'Прогноз на пять дней и предупреждение о заморозках.',cat:'Подсказки по растениям, удобрениям и инвентарю.',set:'Остальные разделы, настройки и копия записей.'};
@@ -274,7 +274,7 @@ async function prefs(){const sn=(await req('readonly',s=>s.get('snaps')))||[];
  <label>Восстановить из файла</label><input type="file" accept=".json" onchange="restore(this)">
  <button onclick="undoRestore()">↩️ Отменить восстановление</button>
  ${sn.length?`<label>Внутренние копии</label>`+sn.map((s,i)=>`<button onclick="useSnap(${i})">${new Date(s.t).toLocaleString('ru')}</button>`).join(''):''}`}
-async function useSnap(i){const sn=await req('readonly',s=>s.get('snaps'));try{const n=clean(JSON.parse(sn[i].j));if(!confirm('Вернуть записи на это время?'))return;await req('readwrite',s=>s.put(D,'prev'));D=n;await save();go('today')}catch{alert('Копия повреждена')}}
+async function useSnap(i){const sn=await req('readonly',s=>s.get('snaps'));try{const n=clean(JSON.parse(sn[i].j));if(!await ask('Вернуть записи на это время?'))return;await req('readwrite',s=>s.put(D,'prev'));D=n;await save();go('today')}catch{alert('Копия повреждена')}}
 // внутренние копии: не чаще раза в 30 минут, последние 5
 const sv0=save;save=async()=>{await sv0();try{const sn=(await req('readonly',s=>s.get('snaps')))||[];if(!sn[0]||Date.now()-sn[0].t>18e5){sn.unshift({t:Date.now(),j:JSON.stringify(D)});await req('readwrite',s=>s.put(sn.slice(0,5),'snaps'))}}catch{}};
 addEventListener('pointerdown',()=>navigator.storage?.persist?.(),{once:true});
@@ -493,19 +493,36 @@ function lockObj(){const o=obj();snapMap();o.lock=o.lock?0:1;szm=null;save();dra
 const pnl=panel;panel=o=>{if(!move)return pnl(o);const b=`<button class="main" onclick="lockObj()">${o.lock?'🔓 Открепить':'🔒 Закрепить на месте'}</button>`;
  return o.lock?`<div class="item"><b>${esc(o.name||KIND[o.k][0])}</b><div>Закреплён: не двигается и не меняется.</div>${b}</div>`:b+pnl(o)};
 
-// распознавание участка по фото
-let scanning=false;
-async function scan(btn){if(scanning||!D.bg)return;
- if(!confirm('Фото участка будет отправлено в Google Gemini. Продолжить?'))return;
- scanning=true;btn.disabled=true;btn.textContent='⏳ Смотрю на фото…';
- const a=plan(),year=Y,ac=new AbortController(),timer=setTimeout(()=>ac.abort(),60000);
- try{const r=await fetch(D.aiUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({img:D.bg.p.split(',')[1]}),signal:ac.signal}),j=await r.json();
+// красивые окна вместо системных
+function ask(msg,yesNo=true){return new Promise(ok=>{const d=document.createElement('dialog'),del=/^(Удалить|Убрать)/.test(msg);d.className='dlg';
+ d.innerHTML=`<div class="di">${del?'🗑️':yesNo?'🤔':'🌿'}</div><p></p><div class="db">${yesNo?'<button value="">Отмена</button>':''}<button value="1" class="${del?'red':'yes'}">${del?msg.split(' ')[0]:yesNo?'Да':'Понятно'}</button></div>`;
+ d.querySelector('p').textContent=msg;d.querySelectorAll('button').forEach(b=>b.onclick=()=>d.close(b.value));
+ d.onclose=()=>{d.remove();ok(!!d.returnValue)};document.body.append(d);d.showModal()})}
+window.alert=m=>{ask(String(m),false)};
+
+// план по нескольким фото
+let shots=[],shotNote='',scanning=false;
+async function addShots(el){const files=[...el.files];el.value='';
+ for(const f of files){if(shots.length>=6){alert('Можно не больше 6 фото.');break}
+  try{shots.push((await shrink(f)).p)}catch{alert('Одно из фото не открылось, остальные добавлены.')}}draw()}
+const shotBox=()=>`<div class="item"><b>План по фото (ИИ)</b><div>Добавьте 2–6 снимков дачи с разных сторон, лучше с крыльца или из окна второго этажа.</div>
+ <div class="th">${shots.map((p,i)=>`<button onclick="shots.splice(${i},1);draw()" aria-label="Убрать фото ${i+1}"><img src="${p}" alt="">✕</button>`).join('')}</div>
+ <label class="btn">📸 Добавить фото<input type="file" accept="image/*" multiple hidden onchange="addShots(this)"></label>
+ <textarea placeholder="Подсказка: например, ворота внизу, дом слева, теплица за домом" oninput="shotNote=this.value">${esc(shotNote)}</textarea>
+ <button class="main" onclick="scan(this)" ${shots.length||D.bg?'':'disabled'}>🤖 Построить план</button></div>`;
+const d12=draw;draw=()=>{d12();if(tab=='map'&&move)$('plan').insertAdjacentHTML('afterend',shotBox())};
+async function scan(btn){if(scanning||!(shots.length||D.bg))return;
+ if(!await ask('Фото участка и подсказка будут отправлены в Google Gemini. Продолжить?'))return;
+ scanning=true;btn.disabled=true;btn.textContent='⏳ Изучаю фото, это до минуты…';
+ const a=plan(),year=Y,ac=new AbortController(),timer=setTimeout(()=>ac.abort(),90000),top=!!D.bg;
+ try{const imgs=(top?[D.bg.p]:[]).concat(shots).map(p=>p.split(',')[1]);
+  const r=await fetch(D.aiUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({imgs,top,note:shotNote}),signal:ac.signal}),j=await r.json();
   if(!j.items)throw new Error(j.e=='empty'?'сначала обновите код воркера в Cloudflare':j.e||'нет ответа');
   const lim=v=>Math.max(0,Math.min(1000,+v||0))/10,add=[];
   for(const i of j.items){const b=i.box_2d;if(!Object.hasOwn(KIND,i.k)||!Array.isArray(b))continue;
    const y=lim(b[0]),x=lim(b[1]),h=lim(b[2])-y,w=lim(b[3])-x;if(w<1||h<1)continue;
    add.push({id:newId(),k:i.k,name:String(i.name||'').slice(0,40),x,y,w,h,log:[],note:''})}
-  if(!add.length)alert('На фото ничего не нашлось. Нужен чёткий снимок строго сверху.');
-  else{Y=year;snapMap();a.push(...add);save();alert('Добавлено предметов: '+add.length+'. Проверьте их. «Отменить действие» уберёт все сразу.')}
+  if(!add.length)alert('Предметы не найдены. Добавьте фото с обзором пошире и напишите подсказку.');
+  else if(!a.length||await ask('Найдено предметов: '+add.length+'. Добавить их к тем, что уже на плане?')){Y=year;snapMap();a.push(...add);save();alert('Готово. Это черновик: передвиньте предметы на свои места. «Отменить действие» уберёт все добавленные.')}
  }catch(e){alert('Не получилось: '+(e.name=='AbortError'?'сервер долго не отвечает':e.message))}
  clearTimeout(timer);scanning=false;if(tab=='map')draw()}
